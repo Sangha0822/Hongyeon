@@ -1,9 +1,9 @@
 from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from database import async_session
-from models import User
+from models import LocationState, PairingCode, User
 from auth import verify_apple_identity_token, verify_google_identity_token, create_session_token
 from dependencies import get_current_user
 from push import send_silent_push
@@ -114,3 +114,31 @@ async def update_anniversary(request: AnniversaryRequest, current_user: User = D
         await send_silent_push(partner.id, partner.apns_token)
 
     return {"anniversary": request.anniversary.isoformat()}
+
+@router.delete("/me")
+async def delete_account(current_user: User = Depends(get_current_user)):
+    partner = None
+    async with async_session() as session:
+        user = await session.get(User, current_user.id)
+
+        # Free the partner first, the same way unpair does: their row points at this one,
+        # and the couple's date has no meaning once the couple is gone.
+        if user.partner_id is not None:
+            partner = await session.get(User, user.partner_id)
+            if partner is not None:
+                partner.partner_id = None
+                partner.anniversary = None
+
+        # Everything else that points at this user goes before the user row itself;
+        # Postgres refuses to delete a row that other rows still reference.
+        await session.execute(delete(LocationState).where(LocationState.user_id == user.id))
+        await session.execute(delete(PairingCode).where(PairingCode.creator_id == user.id))
+        await session.delete(user)
+
+        # One commit: if anything fails, nothing is deleted.
+        await session.commit()
+
+    if partner is not None:
+        await send_silent_push(partner.id, partner.apns_token)
+
+    return {"deleted": True}
