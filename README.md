@@ -3,6 +3,8 @@ Building a long-distance proximity app for couples in public — iOS + watchOS (
 
 # 홍연 (Hongyeon)
 
+[![Backend tests](https://github.com/Sangha0822/Hongyeon/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/Sangha0822/Hongyeon/actions/workflows/backend-tests.yml)
+
 > A long-distance app for couples — see how far apart you are and which way to turn,
 > glanceable right from your Apple Watch.
 
@@ -180,6 +182,12 @@ python -m pytest
 Every run rebuilds the tables and empties them after each test. As a safeguard, the tests refuse to
 start unless the database name ends in `_test`. To use a different database, set
 `TEST_DATABASE_URL` (for example in CI).
+
+GitHub Actions runs the same tests on every pull request and every push to `main`
+(`.github/workflows/backend-tests.yml`), against a throwaway PostgreSQL container. It also builds
+the schema from the Alembic migrations alone and runs `alembic check`, which fails if `models.py`
+has a change that no migration covers. Render deploys a commit on `main` only after this check
+passes, so a change that breaks the tests never reaches the live server.
 
 ## Following along
 
