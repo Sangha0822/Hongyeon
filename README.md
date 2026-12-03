@@ -186,7 +186,8 @@ start unless the database name ends in `_test`. To use a different database, set
 GitHub Actions runs the same tests on every pull request and every push to `main`
 (`.github/workflows/backend-tests.yml`), against a throwaway PostgreSQL container. It also builds
 the schema from the Alembic migrations alone and runs `alembic check`, which fails if `models.py`
-has a change that no migration covers.
+has a change that no migration covers. Render deploys a commit on `main` only after this check
+passes, so a change that breaks the tests never reaches the live server.
 
 ## Following along
 
