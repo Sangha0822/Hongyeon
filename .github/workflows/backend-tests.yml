@@ -56,3 +56,17 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+
+      # Render starts the server with start.sh, so a broken script would block every deploy.
+      - name: Start the server the way Render does
+        env:
+          PORT: "8000"
+          JWT_SECRET_KEY: test-only-jwt-secret-never-used-outside-tests
+        run: |
+          bash start.sh &
+          for i in $(seq 30); do
+            curl -sf localhost:8000/health && exit 0
+            sleep 1
+          done
+          echo "The server did not answer /health"
+          exit 1

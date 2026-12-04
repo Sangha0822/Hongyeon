@@ -189,6 +189,14 @@ the schema from the Alembic migrations alone and runs `alembic check`, which fai
 has a change that no migration covers. Render deploys a commit on `main` only after this check
 passes, so a change that breaks the tests never reaches the live server.
 
+### Deploying
+
+Render starts the backend with `bash start.sh` (root directory `backend`). The script runs
+`alembic upgrade head` and then starts uvicorn, so each deploy applies its own migrations before the
+new code serves traffic. If a migration fails, the server never starts and Render keeps the previous
+deploy running. Never delete a migration that has run in production: Alembic refuses to start when
+the database is at a revision the code doesn't know. To undo a change, add a new migration.
+
 ## Following along
 
 I'm documenting the whole journey — the reasoning behind each decision, not just the final code.
