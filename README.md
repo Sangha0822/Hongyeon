@@ -197,6 +197,11 @@ new code serves traffic. If a migration fails, the server never starts and Rende
 deploy running. Never delete a migration that has run in production: Alembic refuses to start when
 the database is at a revision the code doesn't know. To undo a change, add a new migration.
 
+When a change needs a new Render setting (like a new start command), merge first and wait until
+Render shows that commit's deploy as live before saving the setting. Render deploys a merged commit
+only after CI passes, but saving a setting redeploys right away, using the code that is already
+live.
+
 ## Following along
 
 I'm documenting the whole journey — the reasoning behind each decision, not just the final code.
