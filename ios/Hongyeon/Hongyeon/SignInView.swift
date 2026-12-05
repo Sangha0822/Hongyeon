@@ -124,8 +124,9 @@ struct SignInView: View {
                 if let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                    let identityTokenData = credential.identityToken,
                    let identityTokenString = String(data: identityTokenData, encoding: .utf8) {
+                    let authorizationCode = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
                     Task {
-                        showsError = !(await signIn(endpoint: "auth/apple", identityToken: identityTokenString))
+                        showsError = !(await signIn(endpoint: "auth/apple", identityToken: identityTokenString, authorizationCode: authorizationCode))
                         isSigningIn = false
                     }
                 } else {
