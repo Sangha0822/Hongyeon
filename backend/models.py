@@ -29,6 +29,9 @@ class User(Base):
     # A calendar day with no time zone, so both partners read the same date wherever they are.
     # Before pairing it is this person's own answer; pairing writes the couple's date to both rows.
     anniversary: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Apple's long-lived token for this account, kept only so it can be revoked on deletion.
+    # Useless on its own: using it needs the private key that lives in .env / Render.
+    apple_refresh_token: Mapped[str | None] = mapped_column(String, nullable=True)
 
 class PairingCode(Base):
     __tablename__ = "pairing_codes"

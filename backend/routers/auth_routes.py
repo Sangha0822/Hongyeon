@@ -7,15 +7,27 @@ from models import LocationState, PairingCode, User
 from auth import verify_apple_identity_token, verify_google_identity_token, create_session_token
 from dependencies import get_current_user
 from push import send_silent_push
+from apple_tokens import exchange_code_for_refresh_token, revoke_refresh_token
 
 router = APIRouter()
 
 class AppleAuthRequest(BaseModel):
     identity_token: str
+    # Apple's one-time code from the same sign-in. Optional so older app builds still sign in.
+    authorization_code: str | None = None
 
 @router.post("/auth/apple")
 async def auth_apple(request: AppleAuthRequest):
     claims = verify_apple_identity_token(request.identity_token)
+
+    # Kept so the account's Apple access can be revoked if it's ever deleted. Done before
+    # opening the database session, so no connection is held while waiting on Apple.
+    refresh_token = None
+    if request.authorization_code:
+        refresh_token = await exchange_code_for_refresh_token(
+            request.authorization_code, expected_subject=claims["provider_subject"]
+        )
+
     async with async_session() as session:
         result = await session.execute(
             select(User).where(User.provider_subject == claims["provider_subject"])
@@ -28,7 +40,9 @@ async def auth_apple(request: AppleAuthRequest):
                 email=claims.get("email"),
             )
             session.add(user)
-            await session.commit()
+        if refresh_token is not None:
+            user.apple_refresh_token = refresh_token
+        await session.commit()
         token = create_session_token(str(user.id))
     return {"token": token}
 
@@ -120,6 +134,7 @@ async def delete_account(current_user: User = Depends(get_current_user)):
     partner = None
     async with async_session() as session:
         user = await session.get(User, current_user.id)
+        apple_refresh_token = user.apple_refresh_token
 
         # Free the partner first, the same way unpair does: their row points at this one,
         # and the couple's date has no meaning once the couple is gone.
@@ -140,5 +155,9 @@ async def delete_account(current_user: User = Depends(get_current_user)):
 
     if partner is not None:
         await send_silent_push(partner.id, partner.apns_token)
+
+    # After the commit, so the account is gone even if Apple can't be reached.
+    if apple_refresh_token:
+        await revoke_refresh_token(apple_refresh_token)
 
     return {"deleted": True}
