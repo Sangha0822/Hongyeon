@@ -14,7 +14,7 @@ struct HomeView: View {
     @State private var showsAnniversarySheet = false
     @State private var lastActiveText = "Checking..."
     @State private var partnerStatus: PartnerLocationStatus? = nil
-    @State private var pairingStatus = ""
+    @State private var showsAccountSheet = false
     @State private var displayedBearing: Double = 0
 
     var body: some View {
@@ -71,25 +71,24 @@ struct HomeView: View {
                 .buttonStyle(PrimaryButtonStyle())
 
                 Spacer()
-
-                Button("Disconnect Pairing") {
-                    Task {
-                        let success = await unpairPartner()
-                        pairingStatus = success ? "Disconnected" : "Failed to disconnect"
-                    }
-                }
-                .buttonStyle(PrimaryButtonStyle())
-
-                if !pairingStatus.isEmpty {
-                    Text(pairingStatus)
-                        .font(Theme.bodyFont)
-                        .foregroundColor(Theme.textPrimary)
-                }
-
-                Spacer()
             }
             .padding(.horizontal, 32)
             }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                showsAccountSheet = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.title3)
+                    .foregroundColor(Theme.textSecondary)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Account")
+            .padding(.trailing, 12)
+        }
+        .sheet(isPresented: $showsAccountSheet) {
+            AccountSheet()
+        }
         .task {
             await refreshPartnerStatus()
         }
