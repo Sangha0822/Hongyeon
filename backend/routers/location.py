@@ -29,7 +29,7 @@ async def post_location(location: Location, current_user: User = Depends(get_cur
         async with async_session() as session:
             partner = await session.get(User, current_user.partner_id)
         if partner is not None:
-            await send_silent_push(partner.id, partner.apns_token)
+            await send_silent_push(partner.id, partner.apns_token, partner.apns_environment)
 
     return {"status": "received"}
 

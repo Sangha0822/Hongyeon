@@ -9,6 +9,14 @@ import Foundation
 
 private let deviceTokenKey = "deviceToken"
 
+// Debug builds run from Xcode get tokens for Apple's sandbox push server; Release builds
+// (TestFlight, App Store) get production ones. The server needs to know which to use.
+#if DEBUG
+private let pushEnvironment = "sandbox"
+#else
+private let pushEnvironment = "production"
+#endif
+
 func saveDeviceToken(_ token: String) {
     UserDefaults.standard.set(token, forKey: deviceTokenKey)
     registerDeviceTokenIfReady()
@@ -24,7 +32,7 @@ func registerDeviceTokenIfReady() {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(sessionToken)", forHTTPHeaderField: "Authorization")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": deviceToken])
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": deviceToken, "environment": pushEnvironment])
 
         do {
             let (_, response) = try await URLSession.shared.data(for: request)

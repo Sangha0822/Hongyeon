@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -9,6 +11,8 @@ router = APIRouter()
 
 class DeviceTokenRequest(BaseModel):
     token: str
+    # App builds from before this field existed are all Xcode builds, which use sandbox.
+    environment: Literal["sandbox", "production"] = "sandbox"
 
 @router.post("/device-token")
 async def register_device_token(request: DeviceTokenRequest, current_user: User = Depends(get_current_user)):
@@ -21,6 +25,7 @@ async def register_device_token(request: DeviceTokenRequest, current_user: User 
 
         user = await session.get(User, current_user.id)
         user.apns_token = request.token
+        user.apns_environment = request.environment
 
         await session.commit()
 

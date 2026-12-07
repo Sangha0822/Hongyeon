@@ -4,27 +4,30 @@ from aioapns import APNs, NotificationRequest, PushType
 from database import async_session
 from models import User
 
-apns_client = None
+apns_clients = {}
 
-def get_apns_client():
-    global apns_client
-    if apns_client is None:
+def get_apns_client(environment: str | None):
+    """One client per Apple push server. Xcode builds get sandbox tokens; TestFlight and
+    App Store builds get production ones, and each only works on its own server.
+    No environment means a token registered before the app said which, all from Xcode."""
+    use_sandbox = environment != "production"
+    if use_sandbox not in apns_clients:
         if os.environ.get("APNS_KEY_CONTENT"):
             apns_key = os.environ["APNS_KEY_CONTENT"]
         else:
             apns_key = open(os.environ["APNS_KEY_PATH"]).read()
 
-        apns_client = APNs(
+        apns_clients[use_sandbox] = APNs(
             key=apns_key,
             key_id=os.environ["APNS_KEY_ID"],
             team_id=os.environ["APNS_TEAM_ID"],
             topic=os.environ["APNS_TOPIC"],
-            use_sandbox=True,
+            use_sandbox=use_sandbox,
         )
-    return apns_client
+    return apns_clients[use_sandbox]
 
 
-async def send_silent_push(user_id: uuid.UUID, device_token: str | None) -> None:
+async def send_silent_push(user_id: uuid.UUID, device_token: str | None, environment: str | None) -> None:
     """Wakes the user's app in the background so it refreshes. Shows nothing on screen.
 
     Best-effort: a failed push is logged and never raised, so it can't turn the
@@ -39,7 +42,7 @@ async def send_silent_push(user_id: uuid.UUID, device_token: str | None) -> None
         push_type=PushType.BACKGROUND,
     )
     try:
-        response = await get_apns_client().send_notification(push_request)
+        response = await get_apns_client(environment).send_notification(push_request)
         print(f"Push send result: is_successful={response.is_successful}, description={response.description}")
 
         # Apple says this token will never work again (e.g. the app was deleted), so forget it,
