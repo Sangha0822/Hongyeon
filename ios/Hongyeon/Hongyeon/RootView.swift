@@ -52,20 +52,18 @@ struct RootView: View {
             // Screens fade into each other instead of cutting when the account status changes.
             .animation(.easeInOut(duration: 0.3), value: appState.status)
 
+            // Top centre, over the wordmark, so it never covers a back button or Home's gear.
             VStack {
-                HStack {
-                    Spacer()
-                    Color.clear
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            devMenuTapCount += 1
-                            if devMenuTapCount >= 5 {
-                                devMenuTapCount = 0
-                                showDevMenu = true
-                            }
+                Color.clear
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        devMenuTapCount += 1
+                        if devMenuTapCount >= 5 {
+                            devMenuTapCount = 0
+                            showDevMenu = true
                         }
-                }
+                    }
                 Spacer()
             }
         }

@@ -101,13 +101,11 @@ struct PartnerChoiceView: View {
 
                 // Pairing is required and nothing sits behind this screen, so this is the
                 // only way out for someone who signed in with the wrong account.
-                Button("Sign out") {
-                    Task {
-                        // While the session still exists, so the server knows whose token it is.
-                        await unregisterDeviceToken()
-                        SessionStore.clear()
-                        await AppState.shared.refresh()
+                HStack(spacing: 24) {
+                    Button("Sign out") {
+                        Task { await signOut() }
                     }
+                    DeleteAccountButton()
                 }
                 .font(Theme.captionFont)
                 .foregroundColor(Theme.textSecondary)
