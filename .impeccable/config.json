@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/privacy/index.html"
+        ],
+        "createdAt": "2026-12-07T15:58:59.444Z",
+        "reason": "Sanctioned: the page uses the app's Hongsil palette (paper #F8F3EC), which the user picked as palette C on 2026-11-10; the policy page matches the app on purpose"
+      }
+    ]
+  }
+}
