@@ -47,11 +47,12 @@ async def _post_to_apple(url: str, data: dict) -> httpx.Response:
 async def exchange_code_for_refresh_token(authorization_code: str, expected_subject: str) -> str | None:
     """Swaps the one-time code from a sign-in for Apple's long-lived refresh token.
     Best-effort: any failure returns None, and sign-in carries on without a stored token."""
-    client_secret = make_client_secret()
-    if client_secret is None:
-        print("Apple code exchange skipped: Sign in with Apple key not configured")
-        return None
     try:
+        # Inside the try: a broken key (bad paste, missing file) must not break sign-in.
+        client_secret = make_client_secret()
+        if client_secret is None:
+            print("Apple code exchange skipped: Sign in with Apple key not configured")
+            return None
         response = await _post_to_apple(APPLE_TOKEN_URL, {
             "client_id": APPLE_AUDIENCE,
             "client_secret": client_secret,
@@ -78,11 +79,11 @@ async def exchange_code_for_refresh_token(authorization_code: str, expected_subj
 async def revoke_refresh_token(refresh_token: str) -> bool:
     """Tells Apple this app no longer has access to the user's Apple ID, as App Review
     requires on account deletion. Best-effort: a failure is logged and never raised."""
-    client_secret = make_client_secret()
-    if client_secret is None:
-        print("Apple token revoke skipped: Sign in with Apple key not configured")
-        return False
     try:
+        client_secret = make_client_secret()
+        if client_secret is None:
+            print("Apple token revoke skipped: Sign in with Apple key not configured")
+            return False
         response = await _post_to_apple(APPLE_REVOKE_URL, {
             "client_id": APPLE_AUDIENCE,
             "client_secret": client_secret,

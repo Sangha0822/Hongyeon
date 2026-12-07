@@ -43,6 +43,17 @@ async def _store_refresh_token(user, refresh_token):
         await session.commit()
 
 
+def _broken_keys(monkeypatch):
+    """Yields once per realistic misconfiguration: a cut-off paste, and a Mac path copied to Render."""
+    monkeypatch.setenv("APPLE_SIGNIN_KEY_ID", "TESTKEY001")
+    monkeypatch.setenv("APPLE_TEAM_ID", "TESTTEAM01")
+    monkeypatch.setenv("APPLE_SIGNIN_KEY_CONTENT", "-----BEGIN PRIVATE KEY-----\ncut off")
+    yield
+    monkeypatch.delenv("APPLE_SIGNIN_KEY_CONTENT")
+    monkeypatch.setenv("APPLE_SIGNIN_KEY_PATH", "/no/such/AuthKey.p8")
+    yield
+
+
 # --- the client secret ---
 
 def test_client_secret_is_signed_with_the_key_and_names_this_app(apple_key):
@@ -101,6 +112,14 @@ async def test_sign_in_still_works_when_apple_refuses_or_is_unreachable(client, 
         assert user.apple_refresh_token is None
 
 
+async def test_sign_in_still_works_when_the_key_is_broken(client, monkeypatch, apple):
+    _apple_says(monkeypatch)
+    for _ in _broken_keys(monkeypatch):
+        user = await _user_from(client, await _sign_in(client, code="one-time-code"))
+        assert user.apple_refresh_token is None
+    assert apple.requests == []
+
+
 async def test_without_a_key_sign_in_works_and_apple_is_not_called(client, monkeypatch, apple):
     _apple_says(monkeypatch)
     user = await _user_from(client, await _sign_in(client, code="one-time-code"))
@@ -148,4 +167,15 @@ async def test_the_account_is_deleted_even_if_apple_fails_to_revoke(client, make
 async def test_deleting_an_account_without_a_token_does_not_call_apple(client, make_user, apple, apple_key):
     user = await make_user(provider="google")
     await client.delete("/me", headers=auth(user))
+    assert apple.requests == []
+
+
+async def test_the_account_is_deleted_even_if_the_key_is_broken(client, make_user, monkeypatch, apple):
+    for _ in _broken_keys(monkeypatch):
+        user = await make_user()
+        await _store_refresh_token(user, "apple-refresh-1")
+
+        response = await client.delete("/me", headers=auth(user))
+        assert response.json() == {"deleted": True}
+        assert await reload(user) is None
     assert apple.requests == []
