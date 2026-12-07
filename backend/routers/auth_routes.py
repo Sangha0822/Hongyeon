@@ -125,7 +125,7 @@ async def update_anniversary(request: AnniversaryRequest, current_user: User = D
 
     # Sent after the commit, so the partner's phone refreshes into the saved date.
     if partner is not None:
-        await send_silent_push(partner.id, partner.apns_token)
+        await send_silent_push(partner.id, partner.apns_token, partner.apns_environment)
 
     return {"anniversary": request.anniversary.isoformat()}
 
@@ -154,7 +154,7 @@ async def delete_account(current_user: User = Depends(get_current_user)):
         await session.commit()
 
     if partner is not None:
-        await send_silent_push(partner.id, partner.apns_token)
+        await send_silent_push(partner.id, partner.apns_token, partner.apns_environment)
 
     # After the commit, so the account is gone even if Apple can't be reached.
     if apple_refresh_token:

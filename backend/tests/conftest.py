@@ -46,10 +46,17 @@ class FakeAPNs:
 
     def __init__(self):
         self.sent = []          # device tokens, in the order they were pushed
+        self.servers = []       # "sandbox" or "production" for each push, same order
         self.answer = "Success"  # or "BadDeviceToken", "Unregistered", or an exception to raise
+        self._server = None
+
+    def client_for(self, environment):
+        self._server = "production" if environment == "production" else "sandbox"
+        return self
 
     async def send_notification(self, request):
         self.sent.append(request.device_token)
+        self.servers.append(self._server)
         if isinstance(self.answer, Exception):
             raise self.answer
         ok = self.answer == "Success"
@@ -60,7 +67,7 @@ class FakeAPNs:
 def apns(monkeypatch):
     """Every test gets the fake, so no test can ever send a real push."""
     fake = FakeAPNs()
-    monkeypatch.setattr(push, "get_apns_client", lambda: fake)
+    monkeypatch.setattr(push, "get_apns_client", fake.client_for)
     return fake
 
 
@@ -76,7 +83,7 @@ def make_user():
     """Creates a user row directly, skipping Apple/Google sign-in."""
     count = 0
 
-    async def _make_user(name=None, anniversary=None, apns_token=None, provider="apple"):
+    async def _make_user(name=None, anniversary=None, apns_token=None, provider="apple", apns_environment=None):
         nonlocal count
         count += 1
         async with async_session() as session:
@@ -86,6 +93,7 @@ def make_user():
                 display_name=name,
                 anniversary=anniversary,
                 apns_token=apns_token,
+                apns_environment=apns_environment,
             )
             session.add(user)
             await session.commit()

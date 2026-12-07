@@ -99,12 +99,13 @@ async def join_pairing_code(request: JoinPairingRequest, current_user: User = De
         joiner.anniversary = couple_anniversary
 
         creator_token = creator.apns_token
+        creator_environment = creator.apns_environment
         creator_id = creator.id
 
         await session.delete(pairing_code)
         await session.commit()
 
-    await send_silent_push(creator_id, creator_token)
+    await send_silent_push(creator_id, creator_token, creator_environment)
 
     return {"partner_id": str(creator.id)}
 
@@ -119,6 +120,7 @@ async def unpair(current_user: User = Depends(get_current_user)):
 
         partner = await session.get(User, user.partner_id)
         partner_token = partner.apns_token if partner is not None else None
+        partner_environment = partner.apns_environment if partner is not None else None
         partner_id = partner.id if partner is not None else None
         user.partner_id = None
         # The date was this couple's; keeping it would carry it into either person's next pairing.
@@ -130,6 +132,6 @@ async def unpair(current_user: User = Depends(get_current_user)):
         await session.commit()
 
     if partner_id is not None:
-        await send_silent_push(partner_id, partner_token)
+        await send_silent_push(partner_id, partner_token, partner_environment)
 
     return {"unpaired": True}
