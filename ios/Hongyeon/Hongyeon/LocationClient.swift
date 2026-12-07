@@ -112,8 +112,11 @@ func fetchPartnerLocation(receivedAt: Date) async {
     }
 }
 
+// Only the dev menu reads this log, and it grows forever, so release builds keep none.
 func logFreshnessEntry(_ entry: String) {
+    #if DEBUG
     var log = UserDefaults.standard.stringArray(forKey: "freshnessLog") ?? []
     log.append(entry)
     UserDefaults.standard.set(log, forKey: "freshnessLog")
+    #endif
 }
