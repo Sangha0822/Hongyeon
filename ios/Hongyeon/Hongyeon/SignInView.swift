@@ -81,7 +81,13 @@ struct SignInView: View {
                     .foregroundColor(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
-                    .padding(.bottom, 16)
+
+                Link("Privacy Policy", destination: privacyPolicyURL)
+                    .font(Theme.captionFont)
+                    .foregroundColor(Theme.textSecondary)
+                    .underline()
+                    .frame(minHeight: 44)
+                    .padding(.bottom, 4)
             }
         }
         // "I already have an account" never asks for a name or date, so drafts left over from an

@@ -5,6 +5,8 @@
 
 import SwiftUI
 
+let privacyPolicyURL = URL(string: "https://sangha0822.github.io/Hongyeon/privacy/")!
+
 // Opened from the gear on Home. Each action changes the account status, which swaps
 // Home out and closes this sheet with it.
 struct AccountSheet: View {
@@ -36,6 +38,12 @@ struct AccountSheet: View {
                 } footer: {
                     Text("Removes your account and everything stored about it.")
                         .foregroundColor(Theme.textSecondary)
+                }
+                .listRowBackground(Theme.cardBackground)
+
+                Section {
+                    Link("Privacy Policy", destination: privacyPolicyURL)
+                        .foregroundColor(Theme.textPrimary)
                 }
                 .listRowBackground(Theme.cardBackground)
             }
