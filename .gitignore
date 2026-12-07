@@ -72,3 +72,5 @@ __pycache__/
 .pytest_cache/
 
 design/figma-export/
+# Local settings for the Impeccable design tool
+.impeccable/
