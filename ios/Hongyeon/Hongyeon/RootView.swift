@@ -12,8 +12,10 @@ struct RootView: View {
     @ObservedObject private var locationManager = LocationManager.shared
     @ObservedObject private var appState = AppState.shared
     @Environment(\.scenePhase) private var scenePhase
+    #if DEBUG
     @State private var devMenuTapCount = 0
     @State private var showDevMenu = false
+    #endif
 
     var body: some View {
         ZStack {
@@ -52,6 +54,7 @@ struct RootView: View {
             // Screens fade into each other instead of cutting when the account status changes.
             .animation(.easeInOut(duration: 0.3), value: appState.status)
 
+            #if DEBUG
             // Top centre, over the wordmark, so it never covers a back button or Home's gear.
             VStack {
                 Color.clear
@@ -66,6 +69,7 @@ struct RootView: View {
                     }
                 Spacer()
             }
+            #endif
         }
         .task {
             await AppState.shared.refresh()
@@ -77,8 +81,10 @@ struct RootView: View {
                 Task { await AppState.shared.refresh() }
             }
         }
+        #if DEBUG
         .sheet(isPresented: $showDevMenu) {
             DevMenuView()
         }
+        #endif
     }
 }

@@ -8,6 +8,9 @@
 import SwiftUI
 import CoreLocation
 
+// Test tools only. Compiled out of TestFlight and App Store builds (App Review 2.3.1
+// rejects hidden features).
+#if DEBUG
 struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
@@ -88,3 +91,4 @@ struct DevMenuView: View {
 #Preview {
     DevMenuView()
 }
+#endif
