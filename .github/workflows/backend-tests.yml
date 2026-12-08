@@ -70,3 +70,22 @@ jobs:
           done
           echo "The server did not answer /health"
           exit 1
+
+  # Render's own "deploy after checks pass" waits for every check on the commit, and stopped
+  # deploying once GitHub Pages added its own build checks. So Render's auto-deploy is off and
+  # this job deploys the exact commit that just passed the tests above.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Render to deploy this commit
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "The RENDER_DEPLOY_HOOK_URL secret is not set"
+            exit 1
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL&ref=$GITHUB_SHA" > /dev/null
+

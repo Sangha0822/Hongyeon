@@ -186,8 +186,11 @@ start unless the database name ends in `_test`. To use a different database, set
 GitHub Actions runs the same tests on every pull request and every push to `main`
 (`.github/workflows/backend-tests.yml`), against a throwaway PostgreSQL container. It also builds
 the schema from the Alembic migrations alone and runs `alembic check`, which fails if `models.py`
-has a change that no migration covers. Render deploys a commit on `main` only after this check
-passes, so a change that breaks the tests never reaches the live server.
+has a change that no migration covers. When these pass on a push to `main`, the workflow's
+`deploy` job asks Render to deploy that exact commit through a Deploy Hook (stored as the
+`RENDER_DEPLOY_HOOK_URL` repository secret), so a change that breaks the tests never reaches the
+live server. Render's own auto-deploy is off: its "after CI checks pass" mode waits for every check
+on a commit, and stopped deploying once GitHub Pages added its own checks.
 
 ### Deploying
 
@@ -198,9 +201,8 @@ deploy running. Never delete a migration that has run in production: Alembic ref
 the database is at a revision the code doesn't know. To undo a change, add a new migration.
 
 When a change needs a new Render setting (like a new start command), merge first and wait until
-Render shows that commit's deploy as live before saving the setting. Render deploys a merged commit
-only after CI passes, but saving a setting redeploys right away, using the code that is already
-live.
+Render shows that commit's deploy as live before saving the setting. A merged commit deploys only
+after CI passes, but saving a setting redeploys right away, using the code that is already live.
 
 ## Following along
 
