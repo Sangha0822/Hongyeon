@@ -94,6 +94,31 @@ version I drop is deleted.
   happens. From Brick and GoFundMe.
 - **Anniversary sheet (AS2).** The same picker as onboarding (wheel and live Day N), with Save.
 
+## Motion
+
+Motion is part of the identity. Mobbin shows still screens only, so these rules take the before
+and after states from its flows and design the movement between them. Every animation respects
+Reduce Motion by showing its finished state, and repeating ones stop when their page is covered.
+
+**Kept from today's app:** the thread drawing itself in (trim, 1.2–1.6s ease-in-out); the thread
+heart's slow beat (scale 1 ↔ 1.04, 1.2s) after it's drawn; the loose ends' tips fading in; the
+loose thread's gentle sway; the two ends knotting on Connected with a light haptic; the pulsing
+waiting dot on Invite; the direction turning over 1s (always by the shorter way round); and
+0.2–0.3s cross-fades between states.
+
+**New:**
+
+| Where | What moves |
+| --- | --- |
+| Home | The thread draws down the page on open, and each date fades in as the thread reaches it. |
+| Nudge | On tap the button squeezes (spring, light haptic) and a small heart floats up and fades. The button then reads "Sent ♡ just now" until the limit resets. From Duolingo and How We Feel. |
+| Milestones | On Day 100, 200, 300, one year and so on, the first open shows a one-time full-screen moment: the thread heart draws in, the number counts up, a few petals fall, then "Got it". From Beli, Numo and BitePal. |
+| Compass | When the location is old, the needle fades to 40% and the freshness dot turns muted. It never looks live when it isn't. |
+| Name | The red line under the name draws in from the left, and each new letter fades in as it's typed. |
+| Anniversary | "That's Day N together" rolls its digits as the wheel turns (`.contentTransition(.numericText())`). |
+| Codes | On Invite the tiles pop in one by one. On Enter code each typed box springs, and a wrong code gives a gentle shake, a red border and an error haptic. |
+| Permissions | A soft ring pulses around the highlighted button in the copy of the iOS prompt. |
+
 ## Copy
 
 - Talk to the two of you, warmly and briefly. The thread metaphor goes in headlines, not on
