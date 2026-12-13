@@ -74,3 +74,6 @@ __pycache__/
 design/figma-export/
 # Local settings for the Impeccable design tool
 .impeccable/
+
+# Instructions for Claude Code, kept on my Mac only
+CLAUDE.md
