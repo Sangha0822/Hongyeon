@@ -63,6 +63,10 @@ struct HomeView: View {
                     .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
                 }
 
+                if isOnlyWhileUsing {
+                    whileUsingCard
+                }
+
                 Button("Refresh") {
                     Task {
                         await refreshPartnerStatus()
@@ -137,6 +141,41 @@ struct HomeView: View {
     // iOS shows its location popup only once, so after a "no" the only way back is Settings.
     private var isLocationOff: Bool {
         locationManager.authorizationStatus == .denied || locationManager.authorizationStatus == .restricted
+    }
+
+    // They kept "While Using" when asked for "Always"; iOS won't ask again, so point to Settings.
+    private var isOnlyWhileUsing: Bool {
+        locationManager.authorizationStatus == .authorizedWhenInUse && locationManager.askedForAlways
+    }
+
+    private var whileUsingCard: some View {
+        VStack(spacing: 6) {
+            Text("Updates only while Hongyeon is open")
+                .font(Theme.captionFont.weight(.semibold))
+                .foregroundColor(Theme.textPrimary)
+
+            Text("Set location to “Always” so \(appState.partnerName ?? "your partner") sees your distance even when the app is closed.")
+                .font(Theme.captionFont)
+                .foregroundColor(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            .font(Theme.captionFont.weight(.semibold))
+            .foregroundColor(Theme.accent)
+            .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .frame(maxWidth: .infinity)
+        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Theme.line, lineWidth: 1)
+        )
     }
 
     private var locationOffCard: some View {

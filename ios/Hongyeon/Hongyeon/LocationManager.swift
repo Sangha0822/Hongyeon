@@ -11,6 +11,8 @@ import Combine
 
 
 
+private let askedForAlwaysKey = "askedForAlways"
+
 class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = LocationManager()
     private let manager = CLLocationManager()
@@ -61,7 +63,18 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     @Published var postStatus: String = ""
 
+    // iOS shows its "Change to Always Allow" popup only once, and doesn't tell the app when the
+    // person keeps "While Using", so the app remembers that it has used its one chance.
+    @Published var askedForAlways = UserDefaults.standard.bool(forKey: askedForAlwaysKey)
+
+    // Background updates need "Always"; with "While Using" they only arrive while the app is open.
+    var needsAlwaysStep: Bool {
+        authorizationStatus == .authorizedWhenInUse && !askedForAlways
+    }
+
     func requestAlwaysPermission() {
+        UserDefaults.standard.set(true, forKey: askedForAlwaysKey)
+        askedForAlways = true
         manager.requestAlwaysAuthorization()
     }
     func startSignificantLocationChanges() {

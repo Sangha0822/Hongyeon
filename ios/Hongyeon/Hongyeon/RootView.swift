@@ -46,6 +46,10 @@ struct RootView: View {
                         NavigationStack {
                             LocationOnboardingView()
                         }
+                    } else if locationManager.needsAlwaysStep {
+                        NavigationStack {
+                            AlwaysLocationView()
+                        }
                     } else {
                         HomeView()
                     }
