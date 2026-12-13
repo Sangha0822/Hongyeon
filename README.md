@@ -139,21 +139,21 @@ returning users, reinstalls, and declined permissions, before writing any code.
 
 ## Roadmap
 
-Built in phases that front-load the riskiest, least-glamorous parts first.
+Built in phases that front-load the riskiest, least-glamorous parts first. The full plan is in
+[`BUILD_PLAN.md`](BUILD_PLAN.md).
 
 - [x] **Phase 0** — De-risk the core loop: location → backend → silent push → measure freshness
-- [x] **Phase 1** — Backend + account pairing (FastAPI, PostgreSQL, auth, 6-digit pairing codes)
+- [x] **Phase 1** — Backend + account pairing (FastAPI, PostgreSQL, auth, invite codes)
 - [x] **Phase 2** — iOS location engine (significant-location-change reporting + permissions)
 - [x] **Phase 3** — APNs silent push fan-out
 - [x] **Phase 4** — UI & navigation design (real screens, real navigation)
 - [x] **Phase 5** — Distance & direction on iPhone (real distance + on-device bearing math)
-- [ ] **Phase 6** — Onboarding flow (name, sign-in, pairing, anniversary, location permission)
-- [ ] **Phase 7** — Tap-to-notify "thinking of you" (first visible push in the project)
-- [ ] **Phase 8** — Shared diary between partners
-- [ ] **Phase 9** — Shared photo wall (photos hanging on a red-thread visual)
-- [ ] **Phase 10** — watchOS app, complication, reusing Phase 5's distance/bearing math
-- [ ] **Phase 11** — "You're close" Live Activity + live foreground compass
-- [ ] **Phase 12** — Polish, WebSocket upgrade, iPhone widget (red-thread distance visual), App Store submission
+- [x] **Phase 6** — Onboarding flow (name, anniversary, sign-in, pairing, location permission)
+- [x] **Release groundwork** — tests + CI, deploys from CI, account deletion, privacy policy, first TestFlight build
+- [ ] **v1.0 (App Store, iPhone)** — "Always" location, pause sharing, "thinking of you" nudge,
+  next-meetup countdown, home-screen widget, design pass
+- [ ] **After launch** — shared diary, daily photo + photo wall, Apple Watch (distance + one-tap
+  nudge), "You're close" Live Activity, WebSockets
 
 ## Running locally
 
