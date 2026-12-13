@@ -17,6 +17,7 @@ enum Theme {
     static let line = Color(hex: 0xE7DCD1)           // borders, dividers
     static let blush = Color(hex: 0xD98C8D)          // decoration only, too light for text
     static let blossom = Color(hex: 0xF6D6D5)        // soft rose tint for fills
+    static let threadDeep = Color(hex: 0x9A3842)     // the thread's shadow side: initials inside blossom circles
 
     // Brand fonts
     static let wordmarkFont = Font.custom("Caveat-Regular", fixedSize: 40)                              // "Hongyeon" logo, never scales
@@ -24,6 +25,8 @@ enum Theme {
     static let displayFont = Font.custom("CormorantGaramond-Medium", size: 34, relativeTo: .largeTitle) // screen headlines
     static let taglineFont = Font.custom("CormorantGaramond-Medium", size: 24, relativeTo: .title2)     // short serif lines under a title
     static let handwrittenFont = Font.custom("Caveat-Regular", size: 22, relativeTo: .title3)          // small handwritten accents
+    static let namesFont = Font.custom("Caveat-Regular", size: 30, relativeTo: .title)                 // the couple's names on Home
+    static let bigNumberFont = Font.custom("CormorantGaramond-Medium", size: 52, relativeTo: .largeTitle) // Day N, the distance
 
     // UI fonts (system)
     static let titleFont = Font.system(.title2, weight: .semibold)
