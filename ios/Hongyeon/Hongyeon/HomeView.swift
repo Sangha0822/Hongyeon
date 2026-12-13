@@ -32,6 +32,9 @@ struct HomeView: View {
                 .padding(.bottom, 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .refreshable {
+                await appState.refresh()
+            }
         }
         .sheet(isPresented: $showsAccountSheet) {
             AccountSheet()
@@ -40,6 +43,11 @@ struct HomeView: View {
             AnniversarySheet()
         }
         .onAppear {
+            // Launch already re-reads the account; coming back from another tab picks up a date
+            // the partner set in case their push didn't arrive.
+            if unspooled {
+                Task { await appState.refresh() }
+            }
             unspooled = true
         }
     }
