@@ -12,7 +12,8 @@ into v1.0). Release groundwork is done: account deletion with Apple token
 revocation, push environments for Xcode and TestFlight builds, a public privacy
 policy, the dev menu compiled out of release builds, backend tests with CI, and
 deploys from CI. The first TestFlight build (1.0, build 1) runs on a real iPhone.
-**Next up: v1.0 step 1 — "Always" location permission (#116).**
+The "Always" permission is in, and every page has a chosen layout (`docs/design.md`).
+**Next up: v1.0 step 3 — the new Home, tab bar and Compass tab.**
 
 ---
 
@@ -139,25 +140,30 @@ storage outside PostgreSQL (after launch).
 
 ### v1.0 — App Store launch (in this order)
 
-1. **"Always" location permission (#116).** Today the app only asks for "While Using", so
-   background updates only work on phones that got "Always" during testing. Add a contextual
-   step that explains why, then asks. Without this, the core feature doesn't work for new users.
-2. **iPhone only.** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
+1. ✅ **"Always" location permission (#116).** A contextual step after "While Using" explains
+   why, then asks for "Always", with a reminder on Home if it's declined.
+2. ✅ **Design direction (#195).** Every page has a layout chosen from real apps on Mobbin; the
+   colours and fonts stay. Written down in `docs/design.md`.
+3. **New Home, tab bar and Compass tab.** Home becomes the couple's dates on a red thread; the
+   distance and compass move to their own tab (`docs/design.md`, After pairing). Built first so
+   the next three steps land straight on it.
+4. **iPhone only.** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
    iPad layout review.
-3. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
+5. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
    "paused" instead of a stale distance.
-4. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,
+6. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,
    the first in the project. Needs the notification permission, an APNs alert push, and a limit
    so it can't be spammed.
-5. **Next meetup countdown.** Either partner sets the date of the next meetup; both see
-   "N days until we meet" on Home.
-6. **iPhone home-screen widget.** Distance, updated-ago and a red-thread visual. Needs an App
+7. **Next meetup countdown.** Either partner sets the date of the next meetup; both see it on
+   Home's thread ("In 18 days · You meet").
+8. **iPhone home-screen widget.** Distance, updated-ago and a red-thread visual. Needs an App
    Group so the app and widget share data. Option to decide then: a nudge button on the widget.
-7. **Design pass (#142).** Apply the final design across every screen. Decide here whether the
-   one-time "Welcome home" screen from the Phase 6 flow (never built) is still wanted.
-8. **iOS unit tests (#150)** for the app's logic (day count, distance format, bearing, account
+9. **Design pass (#142).** Rebuild the onboarding, pairing and location pages from
+   `docs/design.md`, pick the versions on trial (Welcome slide 2, Enter code E2/E3, Connected
+   C2/C3) on my phone, and decide whether the one-time "Welcome home" screen is still wanted.
+10. **iOS unit tests (#150)** for the app's logic (day count, distance format, bearing, account
    status), alongside the steps above where they touch that logic.
-9. **Launch prep.**
+11. **Launch prep.**
    - Render Starter, and rotate the database password.
    - `ITSAppUsesNonExemptEncryption = NO`, and bump the build number for each upload.
    - App Store listing: iPhone screenshots, description, support URL, US-only availability,
@@ -201,13 +207,13 @@ shared calendar. Revisit only once v1.0 is live and stable.
 - **"Always" location in App Review** — Apple checks that the app clearly explains why it needs
   background location and that the feature really uses it. Ask in context, never bundled into
   the first launch.
-- **App Review can't pair alone** — see v1.0 step 9. First submissions are often rejected once;
+- **App Review can't pair alone** — see v1.0 step 11. First submissions are often rejected once;
   plan for a revision cycle.
 - **Silent push timing** — throttled by iOS; never the backbone of "live."
 - **Notification spam** — the nudge needs a sensible limit before it ships.
 - **New data, new promises** — every new data type needs the privacy update in Section 5.
 - **Free server sleeps** — the first request after 15 quiet minutes waits 30–60s until Render
-  Starter (v1.0 step 9).
+  Starter (v1.0 step 11).
 - **Photo storage (Phase 9)** — a new service, a new cost and a new privacy disclosure.
 - **F-1 visa** — keep the app free with no ads, tips or purchases; ask the school's DSO before
   ever earning money from it.
