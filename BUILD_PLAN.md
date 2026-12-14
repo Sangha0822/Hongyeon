@@ -14,7 +14,8 @@ policy, the dev menu compiled out of release builds, backend tests with CI, and
 deploys from CI. The first TestFlight build (1.0, build 1) runs on a real iPhone.
 The "Always" permission is in, and every page has a chosen layout (`docs/design.md`).
 Home is now our dates on a red thread, with the compass on its own tab.
-**Next up: v1.0 step 4 — iPhone only (#196).**
+v1.0 builds for iPhone only.
+**Next up: v1.0 step 5 — pause sharing (#197).**
 
 ---
 
@@ -148,7 +149,7 @@ storage outside PostgreSQL (after launch).
 3. ✅ **New Home, tab bar and Compass tab (#203).** Home becomes the couple's dates on a red thread; the
    distance and compass move to their own tab (`docs/design.md`, After pairing). Built first so
    the next three steps land straight on it.
-4. **iPhone only.** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
+4. ✅ **iPhone only (#196).** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
    iPad layout review.
 5. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
    "paused" instead of a stale distance.
