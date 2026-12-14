@@ -121,7 +121,7 @@ final class GhostTouch {
         let t = elapsed.truncatingRemainder(dividingBy: 8)
         let rest = rope.rest(in: size)
         // A little left and up, so on release it swings back toward the other thread, as if chasing it.
-        let pulled = CGPoint(x: rest.x - size.width * 0.1, y: rest.y - size.height * 0.16)
+        let pulled = CGPoint(x: rest.x - size.width * 0.2, y: rest.y - size.height * 0.16)
 
         switch t {
         case ..<0.4:
