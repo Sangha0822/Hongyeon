@@ -28,6 +28,7 @@ struct ThreadHeart: Shape {
 
 // The thread heart draws itself in from left to right, then beats slowly.
 struct ThreadHeartArt: View {
+    var drawsIn = true // false shows it already drawn, e.g. on launches after the first
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drawn: CGFloat = 0
     @State private var beat = false
@@ -43,6 +44,9 @@ struct ThreadHeartArt: View {
                 if reduceMotion {
                     drawn = 1
                     return
+                }
+                if !drawsIn {
+                    drawn = 1
                 }
                 withAnimation(.easeInOut(duration: 1.6)) {
                     drawn = 1
