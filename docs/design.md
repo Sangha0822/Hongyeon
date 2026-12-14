@@ -75,11 +75,15 @@ references are iOS.
 ### Location
 
 - **Location (L3), centred.** Headline and subtitle, a small paper copy of the iOS prompt with
-  "Allow While Using App" highlighted, "Choose this on the next screen" in red Caveat, then Not
-  now and Continue side by side. From Sesame and Google Health.
+  "Allow While Using App" highlighted and a soft ring pulsing around it, "Choose this on the
+  next screen" in red Caveat, two small privacy promises, then one Continue. From Sesame and
+  Google Health. No "Not now": a screen in front of a permission popup shouldn't offer a way to
+  skip it (Apple's guidance, App Review 5.1.1); people say no in the popup itself, and the
+  existing "That's okay" screen follows a Don't Allow.
 - **Always location (AL2), centred.** "Stay close, even when it's *closed.*", then a "Next,
-  you'll see" card copying the iOS prompt with "Change to Always Allow" ticked, then Continue.
-  From Polarsteps and Viator.
+  you'll see" card copying the iOS prompt with "Change to Always Allow" ticked and pulsing, two
+  small promises (light on battery, only the latest location), then Continue. From Polarsteps
+  and Viator.
 
 ### After pairing
 
@@ -97,6 +101,7 @@ references are iOS.
   the bottom, Disconnect and Delete account in thread red, each with one line saying what
   happens. From Brick and GoFundMe.
 - **Anniversary sheet (AS2).** The same picker as onboarding (wheel and live Day N), with Save.
+  Opens on the current date when changing it, from Home or from the Account sheet.
 
 ## Motion
 

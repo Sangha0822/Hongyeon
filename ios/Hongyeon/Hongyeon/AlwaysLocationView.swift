@@ -16,34 +16,29 @@ struct AlwaysLocationView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            CornerThreadDecoration()
-
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 12) {
                         OnboardingProgress(step: 4)
 
-                        LocationPinsArt(partnerName: appState.partnerName ?? "them")
-                            .frame(width: 250)
-                            .padding(.vertical, 8)
-
                         VStack(spacing: 12) {
-                            Text("EVEN WHEN IT’S CLOSED")
-                                .font(Theme.captionFont.weight(.semibold))
-                                .tracking(2)
-                                .foregroundColor(Theme.textSecondary)
-
-                            Text("Stay close in\nthe background.")
+                            Text("Stay close, even\nwhen it’s \(Text("closed.").italic().foregroundStyle(Theme.accent))")
                                 .font(Theme.displayFont)
                                 .foregroundColor(Theme.textPrimary)
 
-                            Text("Choose “Change to Always Allow” next, so \(appState.partnerName ?? "your partner") sees your distance even when Hongyeon isn’t open.")
+                            Text("So \(appState.partnerName ?? "your partner") still sees your distance when Hongyeon isn’t open.")
                                 .font(Theme.bodyFont)
                                 .foregroundColor(Theme.textSecondary)
                         }
                         .multilineTextAlignment(.center)
+                        .padding(.top, 12)
 
-                        VStack(alignment: .leading, spacing: 20) {
+                        PermissionPromptCopy(eyebrow: "Next, you’ll see", title: nil,
+                                             choices: ["Keep Only While Using", "Change to Always Allow"],
+                                             highlighted: "Change to Always Allow")
+                            .padding(.top, 12)
+
+                        VStack(alignment: .leading, spacing: 14) {
                             promiseRow(icon: "battery.75percent",
                                        title: "Light on battery.",
                                        detail: "It updates only after you’ve moved a good distance, not constantly.")
@@ -86,9 +81,9 @@ struct AlwaysLocationView: View {
                 .frame(width: 22)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(Theme.bodyFont)
+                    .font(Theme.captionFont.weight(.semibold))
                     .foregroundColor(Theme.textPrimary)
                 Text(detail)
                     .font(Theme.captionFont)
