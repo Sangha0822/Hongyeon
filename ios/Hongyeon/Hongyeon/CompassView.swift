@@ -231,7 +231,10 @@ struct CompassView: View {
 
     private func refreshPartnerStatus() async {
         locationManager.requestLocation()
-        partnerStatus = await fetchPartnerLocationStatus()
+        // A failed request (no signal, cold server) keeps the last location on screen.
+        if let status = await fetchPartnerLocationStatus() {
+            partnerStatus = status
+        }
         isChecking = false
     }
 
