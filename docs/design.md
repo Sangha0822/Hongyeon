@@ -52,12 +52,13 @@ references are iOS.
 ### Pairing
 
 - **Partner choice (P3), centred.** Two threads, one for each of us, drop in from the top
-  corners. Their loose ends almost meet in the middle and drift in a light breeze; pull one and
-  it springs back with a soft tap (T1, a small rope simulation). Then the headline and two large
+  corners. Their loose ends almost meet in the middle and drift in a light breeze. Touch anywhere
+  on the art and the closer loose end follows the finger, springing back on release with a
+  soft tap (T1, a small rope simulation). Then the headline and two large
   cards: red "Invite your partner · Send a private code" and cream "I have a code · Enter the one
   they sent you". From WHOOP and Discord; the rope from Art in Swift's "Button on Ropes".
 - **Invite (I3), centred.** The same two threads, but my partner's is only a faint dashed
-  outline, waiting for them. Then the code as one paper tile per character after "HY-", the
+  outline, and the two ends keep leaning in to attach, almost touching, then easing back. Then the code as one paper tile per character after "HY-", the
   expiry, Copy and Share as two equal buttons, and the waiting line. From Opal and Lyft.
 - **Enter code (E2), left-aligned.** One box per character after "HY-", filling as I type, a
   Paste button and a Connect pill. A wrong code shakes the boxes with an error haptic. From
@@ -106,8 +107,9 @@ waiting dot on Invite; the direction turning over 1s (always by the shorter way 
 
 **New:**
 
-- Partner choice and Invite: the two threads' loose ends drift and can be tugged (soft tap on
-  grab and release), springing back to almost meet in the middle.
+- Partner choice and Invite: the two threads' loose ends drift; the closer end follows a finger
+  (soft tap on grab and release) and springs back to almost meet in the middle. On Invite the
+  ends lean in and ease back about every five seconds, trying to attach.
 - Connected: the ends draw in, tie into a bow with a soft tap, then the knot sways gently.
 
 | Where | What moves |

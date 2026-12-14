@@ -119,16 +119,19 @@ struct RopeTests {
         #expect(right.x - left.x < size.width * 0.2)
     }
 
-    @Test func tugAndReleaseSpringsBack() {
+    @Test func tipFollowsTheFingerThenSpringsBack() {
         let rope = Rope(side: .left)
         var now = Date()
         rope.step(now: now, size: size, still: false)
-        #expect(rope.grab(near: rope.points.last!))
+        rope.grabTip(at: CGPoint(x: 60, y: 125))
         rope.grabPoint = CGPoint(x: 60, y: 125)
         for _ in 0..<60 {
             now += 1.0 / 60
             rope.step(now: now, size: size, still: false)
         }
+        // While held, the tip has glided over to the finger.
+        let held = rope.points.last!
+        #expect(hypot(held.x - 60, held.y - 125) < 8)
         rope.grabbed = nil
         for _ in 0..<600 {
             now += 1.0 / 60
@@ -137,5 +140,15 @@ struct RopeTests {
         #expect(rope.points.allSatisfy { $0.x.isFinite && $0.y.isFinite })
         let tip = rope.points.last!, rest = rope.rest(in: size)
         #expect(hypot(tip.x - rest.x, tip.y - rest.y) < 40) // back near its resting spot, give or take the breeze
+    }
+
+    @Test func reachingBringsTheEndsCloser() {
+        #expect(Rope.reach(at: 0) == 0)
+        #expect(abs(Rope.reach(at: .pi / 1.2) - 1) < 0.0001)
+        let left = Rope(side: .left), right = Rope(side: .right)
+        let apart = right.rest(in: size).x - left.rest(in: size).x
+        let leaning = right.rest(in: size, reach: 1).x - left.rest(in: size, reach: 1).x
+        #expect(leaning > 0)                 // still not touching
+        #expect(leaning < apart * 0.3)       // but much closer
     }
 }

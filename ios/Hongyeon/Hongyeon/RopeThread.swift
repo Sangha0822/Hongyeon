@@ -6,8 +6,8 @@
 import SwiftUI
 
 // Two threads, one for each of us, drop in from the top corners. Their loose ends almost meet in
-// the middle, drift in a light breeze, and spring back when tugged. On Invite my partner's
-// thread is only a faint dashed outline, waiting for them.
+// the middle, drift in a light breeze, and follow a finger, springing back when let go. On Invite
+// my partner's thread is only a faint dashed outline, and the two ends keep reaching for each other.
 //
 // Each thread is a small rope simulation (Verlet integration): every point remembers where it was
 // last frame, so its speed is the difference. Gravity, the breeze and a soft spring on the loose
@@ -24,7 +24,7 @@ struct RopeThreadArt: View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             Canvas { canvas, size in
                 for rope in ropes {
-                    rope.step(now: context.date, size: size, still: reduceMotion)
+                    rope.step(now: context.date, size: size, still: reduceMotion, reaching: partnerIsWaiting)
                 }
                 draw(ropes[0], dashed: false, in: &canvas)
                 draw(ropes[1], dashed: partnerIsWaiting, in: &canvas)
@@ -36,7 +36,9 @@ struct RopeThreadArt: View {
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
                     guard !reduceMotion else { return }
-                    if held == nil, let rope = ropes.first(where: { $0.grab(near: value.location) }) {
+                    // Wherever the finger lands, the closer thread's loose end follows it.
+                    if held == nil, let rope = ropes.min(by: { $0.tipDistance(to: value.location) < $1.tipDistance(to: value.location) }) {
+                        rope.grabTip(at: value.location)
                         held = rope
                         tugs += 1
                     }
@@ -93,6 +95,7 @@ final class Rope {
     private var lastTime: Date?
     var grabbed: Int?
     var grabPoint: CGPoint = .zero
+    private var reach: CGFloat = 0 // 0 = resting apart, 1 = tips almost touching
 
     init(side: Side) {
         self.side = side
@@ -104,11 +107,19 @@ final class Rope {
     }
 
     // Where the loose tip rests: beside the middle, leaving a small gap to the other tip.
-    func rest(in size: CGSize) -> CGPoint {
-        CGPoint(x: size.width * (side == .left ? 0.46 : 0.54), y: size.height * 0.74)
+    // Reaching moves it toward the middle and lifts it a little, as if leaning in.
+    func rest(in size: CGSize, reach: CGFloat = 0) -> CGPoint {
+        let inward = size.width * 0.035 * reach
+        return CGPoint(x: size.width * (side == .left ? 0.46 : 0.54) + (side == .left ? inward : -inward),
+                       y: size.height * (0.74 - 0.06 * reach))
     }
 
-    func step(now: Date, size: CGSize, still: Bool) {
+    // On Invite the ends lean in and ease back, about every five seconds.
+    static func reach(at time: Double) -> CGFloat {
+        CGFloat(0.5 - 0.5 * cos(time * 1.2))
+    }
+
+    func step(now: Date, size: CGSize, still: Bool, reaching: Bool = false) {
         if size != self.size || points.isEmpty {
             reset(size: size)
             // Let it settle into its resting curve before the first frame.
@@ -119,16 +130,19 @@ final class Rope {
         guard !still else { return }
         let dt = min(1.0 / 30, lastTime.map { now.timeIntervalSince($0) } ?? 1.0 / 60)
         lastTime = now
-        advance(dt: dt, time: now.timeIntervalSinceReferenceDate, breeze: true)
+        let time = now.timeIntervalSinceReferenceDate
+        reach = reaching ? Rope.reach(at: time) : 0
+        advance(dt: dt, time: time, breeze: true)
     }
 
-    // Picks up the point closest to the finger, if the finger is near this thread.
-    func grab(near location: CGPoint) -> Bool {
-        guard let closest = points.indices.min(by: { distance(points[$0], location) < distance(points[$1], location) }),
-              distance(points[closest], location) < 44, closest != 0 else { return false }
-        grabbed = closest
+    func tipDistance(to location: CGPoint) -> CGFloat {
+        points.last.map { distance($0, location) } ?? .infinity
+    }
+
+    // The loose end starts following the finger.
+    func grabTip(at location: CGPoint) {
+        grabbed = count - 1
         grabPoint = location
-        return true
     }
 
     private func reset(size: CGSize) {
@@ -145,7 +159,7 @@ final class Rope {
 
     private func advance(dt: Double, time: Double, breeze: Bool) {
         let start = anchor(in: size)
-        let end = rest(in: size)
+        let end = rest(in: size, reach: reach)
         let tip = count - 1
         let dt2 = CGFloat(dt * dt)
         let gravity = size.height * 2.0
@@ -164,15 +178,18 @@ final class Rope {
             points[tip].x += (end.x - points[tip].x) * 0.06
             points[tip].y += (end.y - points[tip].y) * 0.06
         }
-        // The held point follows the finger; keeping its last position makes the release swing naturally.
+        // The held tip glides after the finger rather than jumping to it; keeping its last
+        // position makes the release swing naturally.
         if let grabbed {
             previous[grabbed] = points[grabbed]
-            points[grabbed] = grabPoint
+            points[grabbed].x += (grabPoint.x - points[grabbed].x) * 0.35
+            points[grabbed].y += (grabPoint.y - points[grabbed].y) * 0.35
         }
+        let held = grabbed.map { points[$0] }
 
         for _ in 0..<24 {
             pin(0, at: start)
-            if let grabbed { points[grabbed] = grabPoint }
+            if let grabbed, let held { points[grabbed] = held }
 
             for index in 0..<tip {
                 let a = points[index], b = points[index + 1]
