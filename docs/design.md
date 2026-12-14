@@ -22,7 +22,8 @@ Everything except the wordmark follows Dynamic Type.
 
 **Alignment.** Pages built around art are centred: Welcome, Sign-in, Partner choice, Invite,
 Connected, Location, Always location. Pages where you type or pick are left-aligned, with ← and
-Skip in a top bar: Name, Anniversary, Enter code.
+Skip in a top bar: Name, Anniversary, Enter code. The onboarding progress bar is always centred, on
+every page, so it's easy to spot.
 
 **Navigation.** After pairing, the app has a floating glass tab bar: **Home | Compass**. Diary
 and Photos become the third and fourth tabs after launch. Settings is the gear on Home.
