@@ -91,7 +91,9 @@ references are iOS.
   down the page with dates hanging on it: today ("Day 275 together"), the next meetup ("In 18
   days · You meet"), the next milestone ("In 25 days · Day 300"), and the anniversary ("Mar 14 ·
   One year"). Each date only appears once its data exists. A round red "Thinking of you" button
-  floats beside the tab bar. The photo wall after launch can hang on the same thread. From
+  floats beside the tab bar. If someone kept "While Using" when asked for "Always", a slim note at the top
+  ("Updates only while Hongyeon is open · Turn on Always") opens Settings, and goes away once
+  Always is on; Compass shows the fuller card. The photo wall after launch can hang on the same thread. From
   Canopi and Deepstash.
 - **Compass tab.** "Which way to *name*", a paper compass whose needle points at your partner
   with their initial at the tip, the distance as a big serif number, and "Updated 12 min ago ·

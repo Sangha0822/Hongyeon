@@ -72,6 +72,12 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         authorizationStatus == .authorizedWhenInUse && !askedForAlways
     }
 
+    // They kept "While Using" when asked for "Always". iOS won't ask again, so the app points to
+    // Settings (a note on Home, a card on Compass) until Always is on.
+    var keptWhileUsing: Bool {
+        authorizationStatus == .authorizedWhenInUse && askedForAlways
+    }
+
     func requestAlwaysPermission() {
         UserDefaults.standard.set(true, forKey: askedForAlwaysKey)
         askedForAlways = true
