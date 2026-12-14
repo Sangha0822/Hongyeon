@@ -12,8 +12,19 @@
 		F1DDB1EE30502E58003F796C /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = F1DDB1ED30502E58003F796C /* KeychainAccess */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		F1336C3B30CEC691003BA1AA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F10144EE303DD77C006D87D7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F10144F5303DD77C006D87D7;
+			remoteInfo = Hongyeon;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		F10144F6303DD77C006D87D7 /* Hongyeon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hongyeon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1336C3730CEC691003BA1AA /* HongyeonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HongyeonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -35,6 +46,11 @@
 			path = Hongyeon;
 			sourceTree = "<group>";
 		};
+		F1336C3830CEC691003BA1AA /* HongyeonTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HongyeonTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,6 +64,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1336C3430CEC691003BA1AA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -55,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				F10144F8303DD77C006D87D7 /* Hongyeon */,
+				F1336C3830CEC691003BA1AA /* HongyeonTests */,
 				F10144F7303DD77C006D87D7 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -63,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				F10144F6303DD77C006D87D7 /* Hongyeon.app */,
+				F1336C3730CEC691003BA1AA /* HongyeonTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,6 +120,29 @@
 			productReference = F10144F6303DD77C006D87D7 /* Hongyeon.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F1336C3630CEC691003BA1AA /* HongyeonTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1336C3D30CEC691003BA1AA /* Build configuration list for PBXNativeTarget "HongyeonTests" */;
+			buildPhases = (
+				F1336C3330CEC691003BA1AA /* Sources */,
+				F1336C3430CEC691003BA1AA /* Frameworks */,
+				F1336C3530CEC691003BA1AA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F1336C3C30CEC691003BA1AA /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				F1336C3830CEC691003BA1AA /* HongyeonTests */,
+			);
+			name = HongyeonTests;
+			packageProductDependencies = (
+			);
+			productName = HongyeonTests;
+			productReference = F1336C3730CEC691003BA1AA /* HongyeonTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -102,11 +150,15 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2660;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					F10144F5303DD77C006D87D7 = {
 						CreatedOnToolsVersion = 26.6;
+					};
+					F1336C3630CEC691003BA1AA = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = F10144F5303DD77C006D87D7;
 					};
 				};
 			};
@@ -129,12 +181,20 @@
 			projectRoot = "";
 			targets = (
 				F10144F5303DD77C006D87D7 /* Hongyeon */,
+				F1336C3630CEC691003BA1AA /* HongyeonTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		F10144F4303DD77C006D87D7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1336C3530CEC691003BA1AA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -151,7 +211,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1336C3330CEC691003BA1AA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F1336C3C30CEC691003BA1AA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F10144F5303DD77C006D87D7 /* Hongyeon */;
+			targetProxy = F1336C3B30CEC691003BA1AA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		F10144FF303DD77E006D87D7 /* Debug */ = {
@@ -353,6 +428,50 @@
 			};
 			name = Release;
 		};
+		F1336C3E30CEC691003BA1AA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 45VK8TRXKZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sanghajeon.HongyeonTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hongyeon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hongyeon";
+			};
+			name = Debug;
+		};
+		F1336C3F30CEC691003BA1AA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 45VK8TRXKZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sanghajeon.HongyeonTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hongyeon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hongyeon";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -370,6 +489,15 @@
 			buildConfigurations = (
 				F1014502303DD77E006D87D7 /* Debug */,
 				F1014503303DD77E006D87D7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1336C3D30CEC691003BA1AA /* Build configuration list for PBXNativeTarget "HongyeonTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1336C3E30CEC691003BA1AA /* Debug */,
+				F1336C3F30CEC691003BA1AA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

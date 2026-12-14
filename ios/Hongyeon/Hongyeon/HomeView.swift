@@ -6,79 +6,60 @@
 //
 
 import SwiftUI
-import CoreLocation
 
 struct HomeView: View {
-    @ObservedObject private var locationManager = LocationManager.shared
     @ObservedObject private var appState = AppState.shared
-    @State private var showsAnniversarySheet = false
-    @State private var lastActiveText = "Checking..."
-    @State private var partnerStatus: PartnerLocationStatus? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAccountSheet = false
-    @State private var displayedBearing: Double = 0
+    @State private var showsAnniversarySheet = false
+    @State private var unspooled = false // the thread draws once per launch, not on every tab switch
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            VStack(spacing: 24) {
-                Spacer()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    header
 
-                daysTogether
-
-                if isLocationOff {
-                    locationOffCard
-                } else {
-                    VStack(spacing: 16) {
-                        Image(systemName: "arrow.up")
-                            .font(.system(size: 56))
-                            .foregroundColor(Theme.accent)
-                            .rotationEffect(.degrees(displayedBearing))
-                            .opacity(bearingDegrees != nil ? 1 : 0)
-                            .onChange(of: bearingDegrees) { _, newValue in
-                                if let newValue {
-                                    withAnimation(.easeInOut(duration: 1.0)) {
-                                        displayedBearing = newValue
-                                    }
-                                }
-                            }
-
-                        Text(distanceText)
-                            .font(Theme.bodyFont.weight(.semibold))
-                            .foregroundColor(Theme.textPrimary)
-
-                        Text(lastActiveText)
-                            .font(Theme.captionFont)
-                            .foregroundColor(Theme.textSecondary)
-                    }
-                    .padding(24)
-                    .frame(maxWidth: .infinity)
-                    .background(
-                        ZStack {
-                            Theme.cardBackground
-                            TexturedBackground()
-                        }
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
-                }
-
-                if isOnlyWhileUsing {
-                    whileUsingCard
-                }
-
-                Button("Refresh") {
-                    Task {
-                        await refreshPartnerStatus()
+                    // Re-drawn every minute, so the count turns over at midnight.
+                    TimelineView(.everyMinute) { context in
+                        thread(today: context.date)
                     }
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                .padding(.horizontal, 32)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .refreshable {
+                await appState.refresh()
+            }
+        }
+        .sheet(isPresented: $showsAccountSheet) {
+            AccountSheet()
+        }
+        .sheet(isPresented: $showsAnniversarySheet) {
+            AnniversarySheet()
+        }
+        .onAppear {
+            // Launch already re-reads the account; coming back from another tab picks up a date
+            // the partner set in case their push didn't arrive.
+            if unspooled {
+                Task { await appState.refresh() }
+            }
+            unspooled = true
+        }
+    }
 
-                Spacer()
-            }
-            .padding(.horizontal, 32)
-            }
-        .overlay(alignment: .topTrailing) {
+    private var header: some View {
+        HStack(alignment: .center) {
+            Text(namesText)
+                .font(Theme.namesFont)
+                .foregroundColor(Theme.textPrimary)
+
+            Spacer()
+
             Button {
                 showsAccountSheet = true
             } label: {
@@ -88,190 +69,143 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Account")
-            .padding(.trailing, 12)
-        }
-        .sheet(isPresented: $showsAccountSheet) {
-            AccountSheet()
-        }
-        .task {
-            await refreshPartnerStatus()
-        }
-        // Turning location on in Settings brings the user back here; fetch right away.
-        .onChange(of: locationManager.authorizationStatus) { _, _ in
-            if !isLocationOff {
-                Task { await refreshPartnerStatus() }
-            }
         }
     }
 
-    // Re-drawn every minute while on screen, so the count turns over at midnight.
+    private var namesText: String {
+        switch (appState.displayName, appState.partnerName) {
+        case let (me?, partner?): return "\(me) & \(partner)"
+        case let (nil, partner?): return partner
+        default: return "Hongyeon"
+        }
+    }
+
     @ViewBuilder
-    private var daysTogether: some View {
-        if let anniversary = appState.anniversary {
-            TimelineView(.everyMinute) { context in
-                if let day = dayNumber(since: anniversary, today: context.date) {
-                    VStack(spacing: 2) {
-                        Text("Day \(day)")
-                            .font(Theme.displayFont)
-                            .foregroundColor(Theme.textPrimary)
-                        Text("together")
-                            .font(Theme.handwrittenFont)
-                            .foregroundColor(Theme.textSecondary)
-                    }
-                    .accessibilityElement(children: .combine)
+    private func thread(today: Date) -> some View {
+        if let anniversary = appState.anniversary, let day = dayNumber(since: anniversary, today: today) {
+            let entries = upcomingThreadEntries(anniversary: anniversary, today: today)
+
+            VStack(alignment: .leading, spacing: 36) {
+                todayStop(day: day)
+                    .modifier(ThreadStop(index: 0, isToday: true, shown: unspooled, reduceMotion: reduceMotion))
+
+                ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                    upcomingStop(entry)
+                        .modifier(ThreadStop(index: index + 1, isToday: false, shown: unspooled, reduceMotion: reduceMotion))
                 }
+            }
+            .padding(.leading, 30)
+            .padding(.bottom, 24)
+            .background(alignment: .leading) {
+                ThreadLine()
+                    .trim(from: 0, to: unspooled ? 1 : 0)
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                    .frame(width: 16)
+                    .padding(.top, 10)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 1.4), value: unspooled)
+                    .accessibilityHidden(true)
             }
         } else {
-            VStack(spacing: 8) {
-                Text("When did your story begin?")
-                    .font(Theme.taglineFont)
-                    .foregroundColor(Theme.textPrimary)
-                Button("Add your date") {
-                    showsAnniversarySheet = true
-                }
-                .font(Theme.bodyFont.weight(.semibold))
-                .foregroundColor(Theme.accent)
-            }
-            .sheet(isPresented: $showsAnniversarySheet) {
-                AnniversarySheet()
-            }
+            addDatePrompt
         }
     }
 
-    // iOS shows its location popup only once, so after a "no" the only way back is Settings.
-    private var isLocationOff: Bool {
-        locationManager.authorizationStatus == .denied || locationManager.authorizationStatus == .restricted
-    }
-
-    // They kept "While Using" when asked for "Always"; iOS won't ask again, so point to Settings.
-    private var isOnlyWhileUsing: Bool {
-        locationManager.authorizationStatus == .authorizedWhenInUse && locationManager.askedForAlways
-    }
-
-    private var whileUsingCard: some View {
-        VStack(spacing: 6) {
-            Text("Updates only while Hongyeon is open")
-                .font(Theme.captionFont.weight(.semibold))
+    private func todayStop(day: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            eyebrow("Today")
+            Text("Day \(day)")
+                .font(Theme.bigNumberFont)
                 .foregroundColor(Theme.textPrimary)
-
-            Text("Set location to “Always” so \(appState.partnerName ?? "your partner") sees your distance even when the app is closed.")
-                .font(Theme.captionFont)
+            Text("together")
+                .font(Theme.handwrittenFont)
                 .foregroundColor(Theme.textSecondary)
-                .multilineTextAlignment(.center)
+        }
+        .accessibilityElement(children: .combine)
+    }
 
-            Button("Open Settings") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
-            }
+    private func upcomingStop(_ entry: ThreadEntry) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            eyebrow(label(for: entry))
+            Text(entry.title)
+                .font(Theme.taglineFont)
+                .foregroundColor(Theme.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func label(for entry: ThreadEntry) -> String {
+        if entry.isYearly && entry.daysAway > 1 {
+            return entry.date.formatted(.dateTime.month(.abbreviated).day())
+        }
+        switch entry.daysAway {
+        case 0: return "Today"
+        case 1: return "Tomorrow"
+        default: return "In \(entry.daysAway) days"
+        }
+    }
+
+    private func eyebrow(_ text: String) -> some View {
+        Text(text)
+            .textCase(.uppercase)
             .font(Theme.captionFont.weight(.semibold))
+            .tracking(1.5)
+            .foregroundColor(Theme.textSecondary)
+    }
+
+    private var addDatePrompt: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("When did your story begin?")
+                .font(Theme.taglineFont)
+                .foregroundColor(Theme.textPrimary)
+            Button("Add your date") {
+                showsAnniversarySheet = true
+            }
+            .font(Theme.bodyFont.weight(.semibold))
             .foregroundColor(Theme.accent)
             .frame(minHeight: 44)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .frame(maxWidth: .infinity)
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Theme.line, lineWidth: 1)
-        )
-    }
-
-    private var locationOffCard: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "location.slash")
-                .font(.system(size: 32))
-                .foregroundColor(Theme.accent)
-                .accessibilityHidden(true)
-
-            Text("Location is off")
-                .font(Theme.bodyFont.weight(.semibold))
-                .foregroundColor(Theme.textPrimary)
-
-            Text("Turn it on to see how far apart you are, and the direction to each other.")
-                .font(Theme.captionFont)
-                .foregroundColor(Theme.textSecondary)
-                .multilineTextAlignment(.center)
-
-            Button("Open Settings") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .padding(.top, 4)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity)
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Theme.line, lineWidth: 1)
-        )
-    }
-
-
-    private func refreshPartnerStatus() async {
-        locationManager.requestLocation()
-
-        if let status = await fetchPartnerLocationStatus() {
-            partnerStatus = status
-            if let updatedAt = status.updatedAt {
-                let formatter = RelativeDateTimeFormatter()
-                lastActiveText = "Partner last active \(formatter.localizedString(for: updatedAt, relativeTo: Date()))"
-            } else {
-                lastActiveText = "No location from your partner yet"
-            }
-        } else {
-            lastActiveText = "No location from your partner yet"
-        }
-    }
-
-    private var distanceText: String {
-        guard let partnerStatus = partnerStatus else { return "" }
-        guard let myLocation = locationManager.lastLocation else { return "Waiting for your location..." }
-
-        let partnerLocation = CLLocation(latitude: partnerStatus.lat, longitude: partnerStatus.lng)
-        let distanceMeters = myLocation.distance(from: partnerLocation)
-        let measurement = Measurement(value: distanceMeters, unit: UnitLength.meters)
-        let formatter = MeasurementFormatter()
-        formatter.unitOptions = .naturalScale
-        return formatter.string(from: measurement) + " away"
-    }
-    
-    private var bearingDegrees: Double? {
-        guard let partnerStatus = partnerStatus, let myLocation = locationManager.lastLocation else { return nil }
-
-        let lat1 = myLocation.coordinate.latitude * .pi / 180
-        let lat2 = partnerStatus.lat * .pi / 180
-        let deltaLon = (partnerStatus.lng - myLocation.coordinate.longitude) * .pi / 180
-
-        let y = sin(deltaLon) * cos(lat2)
-        let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(deltaLon)
-        let bearingRadians = atan2(y, x)
-        let bearingDegrees = bearingRadians * 180 / .pi
-        return (bearingDegrees + 360).truncatingRemainder(dividingBy: 360)
     }
 }
 
-struct TexturedBackground: View {
-    var body: some View {
-        Canvas { context, size in
-            let spacing: CGFloat = 10
-            let dotSize: CGFloat = 1.5
+// A stop on the thread: its dot, and a fade-in that follows the thread as it draws down.
+private struct ThreadStop: ViewModifier {
+    let index: Int
+    let isToday: Bool
+    let shown: Bool
+    let reduceMotion: Bool
 
-            var x: CGFloat = 0
-            while x < size.width {
-                var y: CGFloat = 0
-                while y < size.height {
-                    let rect = CGRect(x: x, y: y, width: dotSize, height: dotSize)
-                    context.fill(Path(ellipseIn: rect), with: .color(Theme.accent.opacity(0.08)))
-                    y += spacing
-                }
-                x += spacing
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(isToday ? Theme.accent : Theme.cardBackground)
+                    .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
+                    .frame(width: isToday ? 11 : 9, height: isToday ? 11 : 9)
+                    .offset(x: isToday ? -27.5 : -26.5, y: 4)
+                    .accessibilityHidden(true)
             }
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 6)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.5).delay(0.2 + Double(index) * 0.35), value: shown)
+    }
+}
+
+// A loose, hand-drawn thread running down the page.
+private struct ThreadLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let x = rect.midX
+        let segments = max(1, Int(rect.height / 90))
+        let step = rect.height / CGFloat(segments)
+
+        path.move(to: CGPoint(x: x, y: rect.minY))
+        for segment in 0..<segments {
+            let top = rect.minY + CGFloat(segment) * step
+            let sway: CGFloat = segment.isMultiple(of: 2) ? 5 : -5
+            path.addQuadCurve(to: CGPoint(x: x, y: top + step),
+                              control: CGPoint(x: x + sway, y: top + step / 2))
         }
+        return path
     }
 }
 

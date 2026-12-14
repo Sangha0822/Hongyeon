@@ -13,7 +13,8 @@ revocation, push environments for Xcode and TestFlight builds, a public privacy
 policy, the dev menu compiled out of release builds, backend tests with CI, and
 deploys from CI. The first TestFlight build (1.0, build 1) runs on a real iPhone.
 The "Always" permission is in, and every page has a chosen layout (`docs/design.md`).
-**Next up: v1.0 step 3 — the new Home, tab bar and Compass tab.**
+Home is now our dates on a red thread, with the compass on its own tab.
+**Next up: v1.0 step 4 — iPhone only (#196).**
 
 ---
 
@@ -144,7 +145,7 @@ storage outside PostgreSQL (after launch).
    why, then asks for "Always", with a reminder on Home if it's declined.
 2. ✅ **Design direction (#195).** Every page has a layout chosen from real apps on Mobbin; the
    colours and fonts stay. Written down in `docs/design.md`.
-3. **New Home, tab bar and Compass tab.** Home becomes the couple's dates on a red thread; the
+3. ✅ **New Home, tab bar and Compass tab (#203).** Home becomes the couple's dates on a red thread; the
    distance and compass move to their own tab (`docs/design.md`, After pairing). Built first so
    the next three steps land straight on it.
 4. **iPhone only.** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
