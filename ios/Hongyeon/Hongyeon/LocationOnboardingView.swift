@@ -18,24 +18,13 @@ struct LocationOnboardingView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            CornerThreadDecoration()
-
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 12) {
                         OnboardingProgress(step: 4)
 
-                        LocationPinsArt(partnerName: appState.partnerName ?? "them")
-                            .frame(width: 250)
-                            .padding(.vertical, 8)
-
                         VStack(spacing: 12) {
-                            Text("DISTANCE IS JUST A NUMBER")
-                                .font(Theme.captionFont.weight(.semibold))
-                                .tracking(2)
-                                .foregroundColor(Theme.textSecondary)
-
-                            Text("A little closer,\nwherever you are.")
+                            Text("A little closer,\nwherever you \(Text("are.").italic().foregroundStyle(Theme.accent))")
                                 .font(Theme.displayFont)
                                 .foregroundColor(Theme.textPrimary)
 
@@ -44,8 +33,20 @@ struct LocationOnboardingView: View {
                                 .foregroundColor(Theme.textSecondary)
                         }
                         .multilineTextAlignment(.center)
+                        .padding(.top, 12)
 
-                        VStack(alignment: .leading, spacing: 20) {
+                        // iOS asks next; this shows which answer lets the thread work.
+                        PermissionPromptCopy(eyebrow: nil,
+                                             title: "Allow “Hongyeon” to use your location?",
+                                             choices: ["Allow Once", "Allow While Using App", "Don’t Allow"],
+                                             highlighted: "Allow While Using App")
+                            .padding(.top, 12)
+
+                        Text("Choose this on the next screen")
+                            .font(Theme.handwrittenFont)
+                            .foregroundColor(Theme.accent)
+
+                        VStack(alignment: .leading, spacing: 14) {
                             promiseRow(icon: "lock",
                                        title: "Only for your connected partner.",
                                        detail: "Never public. Never shared with anyone else.")
@@ -130,9 +131,9 @@ struct LocationOnboardingView: View {
                 .frame(width: 22)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(Theme.bodyFont)
+                    .font(Theme.captionFont.weight(.semibold))
                     .foregroundColor(Theme.textPrimary)
                 Text(detail)
                     .font(Theme.captionFont)

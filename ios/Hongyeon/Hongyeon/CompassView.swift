@@ -53,7 +53,7 @@ struct CompassView: View {
                         }
                     }
 
-                    if isOnlyWhileUsing {
+                    if locationManager.keptWhileUsing {
                         whileUsingCard
                     }
                 }
@@ -159,11 +159,6 @@ struct CompassView: View {
     // iOS shows its location popup only once, so after a "no" the only way back is Settings.
     private var isLocationOff: Bool {
         locationManager.authorizationStatus == .denied || locationManager.authorizationStatus == .restricted
-    }
-
-    // They kept "While Using" when asked for "Always"; iOS won't ask again, so point to Settings.
-    private var isOnlyWhileUsing: Bool {
-        locationManager.authorizationStatus == .authorizedWhenInUse && locationManager.askedForAlways
     }
 
     private var whileUsingCard: some View {

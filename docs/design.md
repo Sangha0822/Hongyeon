@@ -75,11 +75,15 @@ references are iOS.
 ### Location
 
 - **Location (L3), centred.** Headline and subtitle, a small paper copy of the iOS prompt with
-  "Allow While Using App" highlighted, "Choose this on the next screen" in red Caveat, then Not
-  now and Continue side by side. From Sesame and Google Health.
+  "Allow While Using App" highlighted and a soft ring pulsing around it, "Choose this on the
+  next screen" in red Caveat, two small privacy promises, then one Continue. From Sesame and
+  Google Health. No "Not now": a screen in front of a permission popup shouldn't offer a way to
+  skip it (Apple's guidance, App Review 5.1.1); people say no in the popup itself, and the
+  existing "That's okay" screen follows a Don't Allow.
 - **Always location (AL2), centred.** "Stay close, even when it's *closed.*", then a "Next,
-  you'll see" card copying the iOS prompt with "Change to Always Allow" ticked, then Continue.
-  From Polarsteps and Viator.
+  you'll see" card copying the iOS prompt with "Change to Always Allow" ticked and pulsing, two
+  small promises (light on battery, only the latest location), then Continue. From Polarsteps
+  and Viator.
 
 ### After pairing
 
@@ -87,7 +91,9 @@ references are iOS.
   down the page with dates hanging on it: today ("Day 275 together"), the next meetup ("In 18
   days · You meet"), the next milestone ("In 25 days · Day 300"), and the anniversary ("Mar 14 ·
   One year"). Each date only appears once its data exists. A round red "Thinking of you" button
-  floats beside the tab bar. The photo wall after launch can hang on the same thread. From
+  floats beside the tab bar. If someone kept "While Using" when asked for "Always", a slim note at the top
+  ("Updates only while Hongyeon is open · Turn on Always") opens Settings, and goes away once
+  Always is on; Compass shows the fuller card. The photo wall after launch can hang on the same thread. From
   Canopi and Deepstash.
 - **Compass tab.** "Which way to *name*", a paper compass whose needle points at your partner
   with their initial at the tip, the distance as a big serif number, and "Updated 12 min ago ·
@@ -97,6 +103,7 @@ references are iOS.
   the bottom, Disconnect and Delete account in thread red, each with one line saying what
   happens. From Brick and GoFundMe.
 - **Anniversary sheet (AS2).** The same picker as onboarding (wheel and live Day N), with Save.
+  Opens on the current date when changing it, from Home or from the Account sheet.
 
 ## Motion
 

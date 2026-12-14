@@ -199,7 +199,7 @@ shared calendar. Revisit only once v1.0 is live and stable.
 - Custom red-thread illustration instead of the arrow (#128)
 - Email sign-in with a one-time code — needs an email service, a custom domain and rate limits.
   Open question: same email via Apple and via email — one account or two?
-- Editing your name and the anniversary after onboarding
+- Editing your name after onboarding (the anniversary became editable in the Account sheet, #142)
 - More than one device per account (today, one push token per account)
 
 ---
