@@ -54,7 +54,8 @@ references are iOS.
 - **Partner choice (P3), centred.** Two threads, one for each of us, drop in from the top
   corners. Their loose ends almost meet in the middle and drift in a light breeze. Touch anywhere
   on the art and the closer loose end follows the finger, springing back on release with a
-  soft tap (T1, a small rope simulation). Then the headline and two large
+  soft tap (T1, a small rope simulation). Until the thread is first touched, a translucent
+  fingertip shows it can be pulled: it pulls my loose end, lets go, and fades, every 8 seconds. Then the headline and two large
   cards: red "Invite your partner · Send a private code" and cream "I have a code · Enter the one
   they sent you". From WHOOP and Discord; the rope from Art in Swift's "Button on Ropes".
 - **Invite (I3), centred.** The same two threads, but my partner's is only a faint dashed

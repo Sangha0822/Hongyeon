@@ -152,3 +152,35 @@ struct RopeTests {
         #expect(leaning < apart * 0.3)       // but much closer
     }
 }
+
+struct GhostTouchTests {
+    private let size = CGSize(width: 390, height: 130)
+
+    @Test func pullsThenLetsGoThenHides() {
+        let rope = Rope(side: .left)
+        let start = Date()
+        rope.step(now: start, size: size, still: true)
+        let ghost = GhostTouch()
+
+        #expect(ghost.update(now: start, rope: rope, size: size) == nil)                      // waits 1.5 s
+        #expect(ghost.update(now: start + 2.4, rope: rope, size: size) != nil)                // mid-pull
+        #expect(rope.grabbed == rope.points.count - 1)                                        // holding the tip
+        #expect(ghost.update(now: start + 3.7, rope: rope, size: size) == nil)                // let go, hidden
+        #expect(rope.grabbed == nil)
+        #expect(ghost.update(now: start + 10.4, rope: rope, size: size) != nil)               // again 8 s later
+    }
+
+    @Test func cancellingKeepsTheUsersHold() {
+        let rope = Rope(side: .left)
+        let start = Date()
+        rope.step(now: start, size: size, still: true)
+        let ghost = GhostTouch()
+        _ = ghost.update(now: start, rope: rope, size: size)
+        _ = ghost.update(now: start + 2.4, rope: rope, size: size)   // the ghost is pulling
+        ghost.cancel()
+        rope.grabTip(at: CGPoint(x: 100, y: 100))                    // the user's finger takes over
+        _ = ghost.update(now: start + 3.7, rope: rope, size: size)   // a later frame must not let go
+        #expect(rope.grabbed == rope.points.count - 1)
+    }
+}
+

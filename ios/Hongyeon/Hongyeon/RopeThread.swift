@@ -19,15 +19,24 @@ struct RopeThreadArt: View {
     @State private var ropes = [Rope(side: .left), Rope(side: .right)]
     @State private var held: Rope?
     @State private var tugs = 0
+    // Until the thread is first touched, a ghost fingertip shows that it can be pulled.
+    @AppStorage("hasPlayedWithThread") private var hasPlayed = false
+    @State private var demo = GhostTouch()
 
     var body: some View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             Canvas { canvas, size in
+                let ghost = !hasPlayed && !reduceMotion && held == nil
+                    ? demo.update(now: context.date, rope: ropes[0], size: size)
+                    : nil
                 for rope in ropes {
                     rope.step(now: context.date, size: size, still: reduceMotion, reaching: partnerIsWaiting)
                 }
                 draw(ropes[0], dashed: false, in: &canvas)
                 draw(ropes[1], dashed: partnerIsWaiting, in: &canvas)
+                if let ghost {
+                    drawGhost(ghost, in: &canvas)
+                }
             }
         }
         .frame(height: 130)
@@ -38,6 +47,8 @@ struct RopeThreadArt: View {
                     guard !reduceMotion else { return }
                     // Wherever the finger lands, the closer thread's loose end follows it.
                     if held == nil, let rope = ropes.min(by: { $0.tipDistance(to: value.location) < $1.tipDistance(to: value.location) }) {
+                        demo.cancel()
+                        hasPlayed = true
                         rope.grabTip(at: value.location)
                         held = rope
                         tugs += 1
@@ -54,6 +65,12 @@ struct RopeThreadArt: View {
         )
         .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: tugs)
         .accessibilityHidden(true)
+    }
+
+    private func drawGhost(_ ghost: GhostTouch.Ghost, in canvas: inout GraphicsContext) {
+        let ring = Path(ellipseIn: CGRect(x: ghost.point.x - 16, y: ghost.point.y - 16, width: 32, height: 32))
+        canvas.fill(ring, with: .color(Theme.textPrimary.opacity(0.10 * ghost.opacity)))
+        canvas.stroke(ring, with: .color(Theme.textPrimary.opacity(0.28 * ghost.opacity)), lineWidth: 1.5)
     }
 
     private func draw(_ rope: Rope, dashed: Bool, in canvas: inout GraphicsContext) {
@@ -80,6 +97,63 @@ struct RopeThreadArt: View {
                           style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
             canvas.fill(dot, with: .color(Theme.accent))
         }
+    }
+}
+
+// A translucent fingertip that shows the thread can be pulled: it appears by my thread's loose
+// end, pulls it down and out, lets go so it springs back, then fades. Every 8 seconds.
+final class GhostTouch {
+    struct Ghost {
+        let point: CGPoint
+        let opacity: Double
+    }
+
+    private var start: Date?
+    private var holding = false
+
+    // Moves the ghost (and, while it pulls, the rope's tip) for this moment; nil when hidden.
+    func update(now: Date, rope: Rope, size: CGSize) -> Ghost? {
+        if start == nil { start = now }
+        let elapsed = now.timeIntervalSince(start!) - 1.5
+        guard elapsed >= 0 else { return nil }
+
+        let t = elapsed.truncatingRemainder(dividingBy: 8)
+        let rest = rope.rest(in: size)
+        let pulled = CGPoint(x: rest.x - size.width * 0.12, y: rest.y + size.height * 0.14)
+
+        switch t {
+        case ..<0.4:
+            release(rope)
+            return Ghost(point: rest, opacity: t / 0.4)
+        case ..<1.4:
+            let progress = (t - 0.4) / 1.0
+            let eased = CGFloat(progress * progress * (3 - 2 * progress))
+            let point = CGPoint(x: rest.x + (pulled.x - rest.x) * eased, y: rest.y + (pulled.y - rest.y) * eased)
+            if !holding {
+                rope.grabTip(at: point)
+                holding = true
+            }
+            rope.grabPoint = point
+            return Ghost(point: point, opacity: 1)
+        case ..<2.0:
+            release(rope)
+            return Ghost(point: pulled, opacity: 1 - (t - 1.4) / 0.6)
+        default:
+            release(rope)
+            return nil
+        }
+    }
+
+    // The user took over: stop without letting go of their hold.
+    func cancel() {
+        holding = false
+        start = nil
+    }
+
+    private func release(_ rope: Rope) {
+        guard holding else { return }
+        rope.grabbed = nil
+        holding = false
     }
 }
 

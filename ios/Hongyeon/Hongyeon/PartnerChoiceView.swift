@@ -8,8 +8,6 @@ import SwiftUI
 // The first screen for a signed-in user who isn't paired: invite a partner, or enter their code.
 struct PartnerChoiceView: View {
     @ObservedObject private var appState = AppState.shared
-    @State private var goToInvite = false
-    @State private var checkedForCode = false
 
     var body: some View {
         ZStack {
@@ -99,17 +97,6 @@ struct PartnerChoiceView: View {
         // Swiping back from the code screen while its keyboard is still up would otherwise
         // squeeze this screen above the keyboard, then slide it down.
         .ignoresSafeArea(.keyboard)
-        .navigationDestination(isPresented: $goToInvite) {
-            InviteView()
-        }
-        // Reopening the app with a code still waiting goes straight back to the invite screen.
-        .task {
-            guard !checkedForCode else { return }
-            checkedForCode = true
-            if (try? await fetchPairingCode()) != nil {
-                goToInvite = true
-            }
-        }
     }
 
     // A large tappable card: a symbol in a circle, a title, a line of detail, and a chevron.
