@@ -81,7 +81,7 @@ async def read_me(current_user: User = Depends(get_current_user)):
             if partner is not None:
                 partner_name = partner.display_name
 
-    return {"id": str(current_user.id), "email": current_user.email, "auth_provider": current_user.auth_provider, "paired": paired_bool, "display_name": current_user.display_name, "partner_name": partner_name, "anniversary": current_user.anniversary.isoformat() if current_user.anniversary else None}
+    return {"id": str(current_user.id), "email": current_user.email, "auth_provider": current_user.auth_provider, "paired": paired_bool, "display_name": current_user.display_name, "partner_name": partner_name, "anniversary": current_user.anniversary.isoformat() if current_user.anniversary else None, "sharing_paused": current_user.sharing_paused_at is not None}
 
 class NameRequest(BaseModel):
     display_name: str
@@ -128,6 +128,34 @@ async def update_anniversary(request: AnniversaryRequest, current_user: User = D
         await send_silent_push(partner.id, partner.apns_token, partner.apns_environment)
 
     return {"anniversary": request.anniversary.isoformat()}
+
+class SharingRequest(BaseModel):
+    paused: bool
+
+@router.put("/me/sharing")
+async def update_sharing(request: SharingRequest, current_user: User = Depends(get_current_user)):
+    partner = None
+    async with async_session() as session:
+        user = await session.get(User, current_user.id)
+        if request.paused:
+            # Pausing again keeps the first time, so "paused since" doesn't jump.
+            if user.sharing_paused_at is None:
+                user.sharing_paused_at = datetime.now(timezone.utc)
+            # Nothing about where this person is stays on the server while paused.
+            state = await session.get(LocationState, user.id)
+            if state is not None:
+                await session.delete(state)
+        else:
+            user.sharing_paused_at = None
+        if user.partner_id is not None:
+            partner = await session.get(User, user.partner_id)
+        await session.commit()
+
+    # After the commit, so the partner's phone refreshes into "paused" (or back to a distance).
+    if partner is not None:
+        await send_silent_push(partner.id, partner.apns_token, partner.apns_environment)
+
+    return {"paused": request.paused}
 
 @router.delete("/me")
 async def delete_account(current_user: User = Depends(get_current_user)):
