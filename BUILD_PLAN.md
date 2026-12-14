@@ -15,7 +15,7 @@ deploys from CI. The first TestFlight build (1.0, build 1) runs on a real iPhone
 The "Always" permission is in, and every page has a chosen layout (`docs/design.md`).
 Home is now our dates on a red thread, with the compass on its own tab.
 v1.0 builds for iPhone only.
-**Next up: v1.0 step 5 — pause sharing (#197).**
+**Next up: v1.0 step 5 — the design pass (#142), page by page, before the remaining features.**
 
 ---
 
@@ -148,21 +148,22 @@ storage outside PostgreSQL (after launch).
    colours and fonts stay. Written down in `docs/design.md`.
 3. ✅ **New Home, tab bar and Compass tab (#203).** Home becomes the couple's dates on a red thread; the
    distance and compass move to their own tab (`docs/design.md`, After pairing). Built first so
-   the next three steps land straight on it.
+   pause, the nudge and the countdown land straight on it.
 4. ✅ **iPhone only (#196).** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
    iPad layout review.
-5. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
+5. **Design pass (#142).** Rebuild the onboarding, pairing and location pages and the Account
+   and Anniversary sheets from `docs/design.md`, in three PRs (one per flow). Pick the versions
+   on trial (Welcome slide 2, Enter code E2/E3, Connected C2/C3) on my phone, and decide
+   whether the one-time "Welcome home" screen is still wanted.
+6. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
    "paused" instead of a stale distance.
-6. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,
+7. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,
    the first in the project. Needs the notification permission, an APNs alert push, and a limit
    so it can't be spammed.
-7. **Next meetup countdown.** Either partner sets the date of the next meetup; both see it on
+8. **Next meetup countdown.** Either partner sets the date of the next meetup; both see it on
    Home's thread ("In 18 days · You meet").
-8. **iPhone home-screen widget.** Distance, updated-ago and a red-thread visual. Needs an App
+9. **iPhone home-screen widget.** Distance, updated-ago and a red-thread visual. Needs an App
    Group so the app and widget share data. Option to decide then: a nudge button on the widget.
-9. **Design pass (#142).** Rebuild the onboarding, pairing and location pages from
-   `docs/design.md`, pick the versions on trial (Welcome slide 2, Enter code E2/E3, Connected
-   C2/C3) on my phone, and decide whether the one-time "Welcome home" screen is still wanted.
 10. **iOS unit tests (#150)** for the app's logic (day count, distance format, bearing, account
    status), alongside the steps above where they touch that logic.
 11. **Launch prep.**

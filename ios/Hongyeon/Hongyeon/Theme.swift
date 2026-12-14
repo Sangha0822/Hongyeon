@@ -26,6 +26,8 @@ enum Theme {
     static let taglineFont = Font.custom("CormorantGaramond-Medium", size: 24, relativeTo: .title2)     // short serif lines under a title
     static let handwrittenFont = Font.custom("Caveat-Regular", size: 22, relativeTo: .title3)          // small handwritten accents
     static let namesFont = Font.custom("Caveat-Regular", size: 30, relativeTo: .title)                 // the couple's names on Home
+    static let nameEntryFont = Font.custom("Caveat-Regular", size: 44, relativeTo: .largeTitle)        // the name as it's typed, like a signature
+    static let heroHeadlineFont = Font.custom("CormorantGaramond-Medium", size: 40, relativeTo: .largeTitle) // Welcome's headline
     static let bigNumberFont = Font.custom("CormorantGaramond-Medium", size: 52, relativeTo: .largeTitle) // Day N, the distance
 
     // UI fonts (system)
@@ -46,6 +48,21 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .background(Theme.accent)
             .cornerRadius(12)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1.0) : 0.4)
+    }
+}
+
+// A compact red pill that sits beside content, e.g. Next above the keyboard.
+struct PillButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.bodyFont.weight(.semibold))
+            .foregroundColor(.white)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 12)
+            .background(Theme.accent, in: Capsule())
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1.0) : 0.4)
     }
 }
