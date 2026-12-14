@@ -15,8 +15,6 @@ struct PartnerChoiceView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            CornerThreadDecoration()
-
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 12) {
@@ -46,46 +44,22 @@ struct PartnerChoiceView: View {
                                 .font(Theme.bodyFont)
                                 .foregroundColor(Theme.textSecondary)
 
-                            VStack(spacing: 12) {
+                            VStack(spacing: 10) {
                                 NavigationLink {
                                     InviteView()
                                 } label: {
-                                    // Text centered across the button, with a symbol at each edge.
-                                    ZStack {
-                                        Text("Invite Your Partner")
-                                        HStack {
-                                            Image(systemName: "heart")
-                                            Spacer()
-                                            Image(systemName: "arrow.right")
-                                        }
-                                    }
+                                    choiceCard(symbol: "heart", title: "Invite your partner",
+                                               detail: "Send a private code", isPrimary: true)
                                 }
-                                .buttonStyle(PrimaryButtonStyle())
-
-                                Text("A private invitation, just for them.")
-                                    .font(Theme.captionFont)
-                                    .foregroundColor(Theme.textSecondary)
-
-                                HStack(spacing: 12) {
-                                    Rectangle().fill(Theme.line).frame(height: 1)
-                                    Text("already have an invitation?")
-                                        .font(Theme.captionFont)
-                                        .foregroundColor(Theme.textSecondary)
-                                        .fixedSize()
-                                    Rectangle().fill(Theme.line).frame(height: 1)
-                                }
-                                .padding(.vertical, 8)
 
                                 NavigationLink {
                                     EnterCodeView()
                                 } label: {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: "link")
-                                        Text("I Have a Code")
-                                    }
+                                    choiceCard(symbol: "number", title: "I have a code",
+                                               detail: "Enter the one they sent you", isPrimary: false)
                                 }
-                                .buttonStyle(SecondaryButtonStyle())
                             }
+                            .buttonStyle(ChoiceCardButtonStyle())
                             .padding(.top, 20)
                         }
                         .multilineTextAlignment(.center)
@@ -136,6 +110,51 @@ struct PartnerChoiceView: View {
                 goToInvite = true
             }
         }
+    }
+
+    // A large tappable card: a symbol in a circle, a title, a line of detail, and a chevron.
+    private func choiceCard(symbol: String, title: String, detail: String, isPrimary: Bool) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundColor(isPrimary ? .white : Theme.threadDeep)
+                .frame(width: 44, height: 44)
+                .background(isPrimary ? Color.white.opacity(0.16) : Theme.blossom, in: Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(Theme.bodyFont.weight(.semibold))
+                Text(detail)
+                    .font(Theme.captionFont)
+                    .foregroundColor(isPrimary ? .white.opacity(0.85) : Theme.textSecondary)
+            }
+            .multilineTextAlignment(.leading)
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .opacity(0.7)
+        }
+        .foregroundColor(isPrimary ? .white : Theme.textPrimary)
+        .padding(16)
+        .background(isPrimary ? Theme.accent : Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            if !isPrimary {
+                RoundedRectangle(cornerRadius: 16).stroke(Theme.line, lineWidth: 1)
+            }
+        }
+        // Red surfaces cast a soft red shadow, never a grey one.
+        .shadow(color: isPrimary ? Theme.threadDeep.opacity(0.28) : .clear, radius: 11, y: 10)
+    }
+}
+
+private struct ChoiceCardButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 

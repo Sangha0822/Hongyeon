@@ -18,6 +18,7 @@ enum Theme {
     static let blush = Color(hex: 0xD98C8D)          // decoration only, too light for text
     static let blossom = Color(hex: 0xF6D6D5)        // soft rose tint for fills
     static let threadDeep = Color(hex: 0x9A3842)     // the thread's shadow side: initials inside blossom circles
+    static let blossomDeep = Color(hex: 0xECB4B4)    // decoration only: the deeper petals
 
     // Brand fonts
     static let wordmarkFont = Font.custom("Caveat-Regular", fixedSize: 40)                              // "Hongyeon" logo, never scales
