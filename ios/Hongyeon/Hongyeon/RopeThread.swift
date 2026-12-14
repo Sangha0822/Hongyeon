@@ -5,39 +5,47 @@
 
 import SwiftUI
 
-// A slack red thread that hangs between two ends, sways a little, and swings back when tugged.
-// On Invite only my end is tied; the other end hangs loose, waiting.
+// Two threads, one for each of us, drop in from the top corners. Their loose ends almost meet in
+// the middle, drift in a light breeze, and spring back when tugged. On Invite my partner's
+// thread is only a faint dashed outline, waiting for them.
 //
-// A small rope simulation (Verlet integration): each point remembers where it was last frame,
-// so its speed is the difference. Gravity and a light breeze move the points, then a few passes
-// pull neighbouring points back to their fixed spacing, which is what makes it act like thread.
+// Each thread is a small rope simulation (Verlet integration): every point remembers where it was
+// last frame, so its speed is the difference. Gravity, the breeze and a soft spring on the loose
+// tip move the points, then a few passes pull neighbouring points back to their fixed spacing,
+// which is what makes it act like thread.
 struct RopeThreadArt: View {
-    var isOtherEndLoose = false
+    var partnerIsWaiting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var rope = Rope()
+    @State private var ropes = [Rope(side: .left), Rope(side: .right)]
+    @State private var held: Rope?
     @State private var tugs = 0
 
     var body: some View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             Canvas { canvas, size in
-                rope.step(now: context.date, size: size, looseEnd: isOtherEndLoose, still: reduceMotion)
-                draw(in: &canvas, size: size)
+                for rope in ropes {
+                    rope.step(now: context.date, size: size, still: reduceMotion)
+                }
+                draw(ropes[0], dashed: false, in: &canvas)
+                draw(ropes[1], dashed: partnerIsWaiting, in: &canvas)
             }
         }
-        .frame(height: 120)
+        .frame(height: 130)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
                     guard !reduceMotion else { return }
-                    if rope.grabbed == nil, rope.grab(near: value.location) {
+                    if held == nil, let rope = ropes.first(where: { $0.grab(near: value.location) }) {
+                        held = rope
                         tugs += 1
                     }
-                    rope.grabPoint = value.location
+                    held?.grabPoint = value.location
                 }
                 .onEnded { _ in
-                    if rope.grabbed != nil {
-                        rope.grabbed = nil
+                    if let held {
+                        held.grabbed = nil
+                        self.held = nil
                         tugs += 1
                     }
                 }
@@ -46,9 +54,8 @@ struct RopeThreadArt: View {
         .accessibilityHidden(true)
     }
 
-    private func draw(in canvas: inout GraphicsContext, size: CGSize) {
-        guard let first = rope.points.first, let last = rope.points.last else { return }
-        let style = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
+    private func draw(_ rope: Rope, dashed: Bool, in canvas: inout GraphicsContext) {
+        guard let first = rope.points.first, let tip = rope.points.last else { return }
 
         // Smooth curve through the points: each segment bends toward the next midpoint.
         var thread = Path()
@@ -59,30 +66,26 @@ struct RopeThreadArt: View {
             thread.addQuadCurve(to: CGPoint(x: (previous.x + point.x) / 2, y: (previous.y + point.y) / 2),
                                 control: previous)
         }
-        thread.addLine(to: last)
+        thread.addLine(to: tip)
 
-        // The thread carries on off the screen edges from each tied end.
-        var tails = Path()
-        tails.move(to: CGPoint(x: -4, y: first.y + 6))
-        tails.addQuadCurve(to: first, control: CGPoint(x: first.x * 0.5, y: first.y + 4))
-        if !isOtherEndLoose {
-            tails.move(to: last)
-            tails.addQuadCurve(to: CGPoint(x: size.width + 4, y: last.y - 6),
-                               control: CGPoint(x: (last.x + size.width) / 2, y: last.y - 4))
-        }
-
-        canvas.stroke(tails, with: .color(Theme.accent), style: style)
-        canvas.stroke(thread, with: .color(Theme.accent), style: style)
-
-        for end in isOtherEndLoose ? [first] : [first, last] {
-            canvas.fill(Path(ellipseIn: CGRect(x: end.x - 4.5, y: end.y - 4.5, width: 9, height: 9)),
-                        with: .color(Theme.accent))
+        let dot = Path(ellipseIn: CGRect(x: tip.x - 2.8, y: tip.y - 2.8, width: 5.6, height: 5.6))
+        if dashed {
+            canvas.stroke(thread, with: .color(Theme.blush),
+                          style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [3, 4]))
+            canvas.stroke(dot, with: .color(Theme.blush), lineWidth: 1)
+        } else {
+            canvas.stroke(thread, with: .color(Theme.accent),
+                          style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+            canvas.fill(dot, with: .color(Theme.accent))
         }
     }
 }
 
 final class Rope {
-    private let count = 26
+    enum Side { case left, right }
+
+    let side: Side
+    private let count = 22
     var points: [CGPoint] = []
     private var previous: [CGPoint] = []
     private var segment: CGFloat = 0
@@ -91,60 +94,75 @@ final class Rope {
     var grabbed: Int?
     var grabPoint: CGPoint = .zero
 
-    func step(now: Date, size: CGSize, looseEnd: Bool, still: Bool) {
+    init(side: Side) {
+        self.side = side
+    }
+
+    // Tied just off the screen at the top corner.
+    func anchor(in size: CGSize) -> CGPoint {
+        CGPoint(x: side == .left ? -6 : size.width + 6, y: size.height * 0.08)
+    }
+
+    // Where the loose tip rests: beside the middle, leaving a small gap to the other tip.
+    func rest(in size: CGSize) -> CGPoint {
+        CGPoint(x: size.width * (side == .left ? 0.46 : 0.54), y: size.height * 0.74)
+    }
+
+    func step(now: Date, size: CGSize, still: Bool) {
         if size != self.size || points.isEmpty {
-            reset(size: size, looseEnd: looseEnd)
-            // Let it settle into its hanging shape before the first frame.
+            reset(size: size)
+            // Let it settle into its resting curve before the first frame.
             for _ in 0..<240 {
-                advance(dt: 1.0 / 60, time: 0, looseEnd: looseEnd, breeze: false)
+                advance(dt: 1.0 / 60, time: 0, breeze: false)
             }
         }
         guard !still else { return }
         let dt = min(1.0 / 30, lastTime.map { now.timeIntervalSince($0) } ?? 1.0 / 60)
         lastTime = now
-        advance(dt: dt, time: now.timeIntervalSinceReferenceDate, looseEnd: looseEnd, breeze: true)
+        advance(dt: dt, time: now.timeIntervalSinceReferenceDate, breeze: true)
     }
 
-    // Picks up the point closest to the finger, if the finger is near the thread.
+    // Picks up the point closest to the finger, if the finger is near this thread.
     func grab(near location: CGPoint) -> Bool {
         guard let closest = points.indices.min(by: { distance(points[$0], location) < distance(points[$1], location) }),
               distance(points[closest], location) < 44, closest != 0 else { return false }
         grabbed = closest
+        grabPoint = location
         return true
     }
 
-    private func anchors(looseEnd: Bool) -> (CGPoint, CGPoint) {
-        if looseEnd {
-            return (CGPoint(x: size.width * 0.3, y: size.height * 0.14), .zero)
-        }
-        return (CGPoint(x: size.width * 0.09, y: size.height * 0.26),
-                CGPoint(x: size.width * 0.91, y: size.height * 0.22))
-    }
-
-    private func reset(size: CGSize, looseEnd: Bool) {
+    private func reset(size: CGSize) {
         self.size = size
-        let (start, end) = anchors(looseEnd: looseEnd)
-        let length = looseEnd ? size.height * 0.8 : distance(start, end) * 1.16 // longer than the gap, so it sags
-        segment = length / CGFloat(count - 1)
+        let start = anchor(in: size)
+        let end = rest(in: size)
+        segment = distance(start, end) * 1.12 / CGFloat(count - 1) // a little longer, so it curves
         points = (0..<count).map { index in
             let t = CGFloat(index) / CGFloat(count - 1)
-            return looseEnd ? CGPoint(x: start.x + t * 30, y: start.y + t * length * 0.9)
-                            : CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t)
+            return CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t)
         }
         previous = points
     }
 
-    private func advance(dt: Double, time: Double, looseEnd: Bool, breeze: Bool) {
-        let (start, end) = anchors(looseEnd: looseEnd)
+    private func advance(dt: Double, time: Double, breeze: Bool) {
+        let start = anchor(in: size)
+        let end = rest(in: size)
+        let tip = count - 1
         let dt2 = CGFloat(dt * dt)
-        let gravity = size.height * 2.2
-        let wind = breeze ? CGFloat(sin(time * 0.9)) * size.height * (looseEnd ? 0.5 : 0.25) : 0
+        let gravity = size.height * 2.0
+        // The two threads sway slightly out of step, so they never move as one.
+        let phase = side == .left ? 0.0 : 1.7
+        let wind = breeze ? CGFloat(sin(time * 0.9 + phase)) * size.height * 0.35 : 0
 
         for index in points.indices where index != grabbed {
             let point = points[index]
             let velocity = CGPoint(x: (point.x - previous[index].x) * 0.985, y: (point.y - previous[index].y) * 0.985)
             previous[index] = point
             points[index] = CGPoint(x: point.x + velocity.x + wind * dt2, y: point.y + velocity.y + gravity * dt2)
+        }
+        // A soft spring draws the loose tip back toward its resting spot.
+        if grabbed != tip {
+            points[tip].x += (end.x - points[tip].x) * 0.06
+            points[tip].y += (end.y - points[tip].y) * 0.06
         }
         // The held point follows the finger; keeping its last position makes the release swing naturally.
         if let grabbed {
@@ -154,10 +172,9 @@ final class Rope {
 
         for _ in 0..<24 {
             pin(0, at: start)
-            if !looseEnd { pin(count - 1, at: end) }
             if let grabbed { points[grabbed] = grabPoint }
 
-            for index in 0..<(count - 1) {
+            for index in 0..<tip {
                 let a = points[index], b = points[index + 1]
                 let gap = max(0.0001, distance(a, b))
                 let pull = (gap - segment) / gap * 0.5
@@ -169,7 +186,6 @@ final class Rope {
             }
         }
         pin(0, at: start)
-        if !looseEnd { pin(count - 1, at: end) }
     }
 
     private func pin(_ index: Int, at point: CGPoint) {
@@ -185,7 +201,7 @@ final class Rope {
 #Preview {
     VStack(spacing: 40) {
         RopeThreadArt()
-        RopeThreadArt(isOtherEndLoose: true)
+        RopeThreadArt(partnerIsWaiting: true)
     }
     .background(Theme.background)
 }

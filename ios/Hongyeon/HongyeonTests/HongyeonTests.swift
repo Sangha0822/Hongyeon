@@ -90,48 +90,52 @@ struct CompassTests {
 }
 
 struct RopeTests {
-    private let size = CGSize(width: 390, height: 120)
+    private let size = CGSize(width: 390, height: 130)
 
     private func lengths(_ points: [CGPoint]) -> [CGFloat] {
         zip(points, points.dropFirst()).map { (a: CGPoint, b: CGPoint) -> CGFloat in hypot(b.x - a.x, b.y - a.y) }
     }
 
-    @Test func settledThreadHangsBetweenItsEnds() {
-        let rope = Rope()
-        rope.step(now: Date(), size: size, looseEnd: false, still: true)
-        #expect(rope.points.first == CGPoint(x: size.width * 0.09, y: size.height * 0.26))
-        #expect(rope.points.last == CGPoint(x: size.width * 0.91, y: size.height * 0.22))
-        // It sags: the middle hangs below both ends.
-        let middle = rope.points[rope.points.count / 2]
-        #expect(middle.y > rope.points.first!.y + 10)
-        // Every segment keeps roughly the same length (no stretching apart).
+    private func settled(_ side: Rope.Side) -> Rope {
+        let rope = Rope(side: side)
+        rope.step(now: Date(), size: size, still: true)
+        return rope
+    }
+
+    @Test(arguments: [Rope.Side.left, .right])
+    func threadIsTiedAtItsCornerAndRestsNearTheMiddle(side: Rope.Side) {
+        let rope = settled(side)
+        #expect(rope.points.first == rope.anchor(in: size))
+        let tip = rope.points.last!, rest = rope.rest(in: size)
+        #expect(hypot(tip.x - rest.x, tip.y - rest.y) < 12)
+        // It keeps its spacing: no segment stretched or bunched up.
         let spread = lengths(rope.points)
         #expect(spread.max()! - spread.min()! < 1)
     }
 
-    @Test func tugAndReleaseStaysFinite() {
-        let rope = Rope()
-        var now = Date()
-        rope.step(now: now, size: size, looseEnd: false, still: false)
-        #expect(rope.grab(near: rope.points[13]))
-        rope.grabPoint = CGPoint(x: 200, y: 115)
-        for _ in 0..<60 {
-            now += 1.0 / 60
-            rope.step(now: now, size: size, looseEnd: false, still: false)
-        }
-        rope.grabbed = nil
-        for _ in 0..<300 {
-            now += 1.0 / 60
-            rope.step(now: now, size: size, looseEnd: false, still: false)
-        }
-        #expect(rope.points.allSatisfy { $0.x.isFinite && $0.y.isFinite })
-        #expect(rope.points.allSatisfy { abs($0.x) < size.width * 2 && abs($0.y) < size.height * 4 })
+    @Test func looseEndsAlmostMeetWithoutCrossing() {
+        let left = settled(.left).points.last!, right = settled(.right).points.last!
+        #expect(left.x < right.x)
+        #expect(right.x - left.x < size.width * 0.2)
     }
 
-    @Test func looseEndHangsFromMyEnd() {
-        let rope = Rope()
-        rope.step(now: Date(), size: size, looseEnd: true, still: true)
-        #expect(rope.points.first == CGPoint(x: size.width * 0.3, y: size.height * 0.14))
-        #expect(rope.points.last!.y > rope.points.first!.y + 50)
+    @Test func tugAndReleaseSpringsBack() {
+        let rope = Rope(side: .left)
+        var now = Date()
+        rope.step(now: now, size: size, still: false)
+        #expect(rope.grab(near: rope.points.last!))
+        rope.grabPoint = CGPoint(x: 60, y: 125)
+        for _ in 0..<60 {
+            now += 1.0 / 60
+            rope.step(now: now, size: size, still: false)
+        }
+        rope.grabbed = nil
+        for _ in 0..<600 {
+            now += 1.0 / 60
+            rope.step(now: now, size: size, still: false)
+        }
+        #expect(rope.points.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+        let tip = rope.points.last!, rest = rope.rest(in: size)
+        #expect(hypot(tip.x - rest.x, tip.y - rest.y) < 40) // back near its resting spot, give or take the breeze
     }
 }
