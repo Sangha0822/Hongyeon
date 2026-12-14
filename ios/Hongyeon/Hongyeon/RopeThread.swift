@@ -101,7 +101,8 @@ struct RopeThreadArt: View {
 }
 
 // A translucent fingertip that shows the thread can be pulled: it appears by my thread's loose
-// end, pulls it down and out, lets go so it springs back, then fades. Every 8 seconds.
+// end, draws it a little left and up, lets go so it swings back toward the other thread, then fades.
+// Every 8 seconds.
 final class GhostTouch {
     struct Ghost {
         let point: CGPoint
@@ -119,7 +120,8 @@ final class GhostTouch {
 
         let t = elapsed.truncatingRemainder(dividingBy: 8)
         let rest = rope.rest(in: size)
-        let pulled = CGPoint(x: rest.x - size.width * 0.12, y: rest.y + size.height * 0.14)
+        // A little left and up, so on release it swings back toward the other thread, as if chasing it.
+        let pulled = CGPoint(x: rest.x - size.width * 0.1, y: rest.y - size.height * 0.16)
 
         switch t {
         case ..<0.4:
