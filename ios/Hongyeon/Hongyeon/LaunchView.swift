@@ -17,16 +17,14 @@ struct LaunchView: View {
             // Mirrors WelcomeView's layout, so the wordmark sits in the same place
             // when this screen fades into Welcome.
             VStack(spacing: 0) {
+                Text("Hongyeon")
+                    .font(Theme.wordmarkFont)
+                    .foregroundColor(Theme.textPrimary)
+                    .padding(.top, 8)
+
                 Spacer()
 
-                Text("Hongyeon")
-                    .font(Theme.heroWordmarkFont)
-                    .foregroundColor(Theme.textPrimary)
-
-                // The space Welcome's thread heart (128), tagline and name line (57) take.
-                Color.clear
-                    .frame(height: 185)
-                .overlay {
+                Group {
                     if isUnreachable && !isRetrying {
                         Text("We couldn't reach Hongyeon. Check your connection and try again.")
                             .font(Theme.bodyFont)
@@ -55,10 +53,10 @@ struct LaunchView: View {
                         .buttonStyle(PrimaryButtonStyle())
                     }
                 }
-                .frame(height: 106, alignment: .top)
+                .frame(height: 118, alignment: .top)
                 .padding(.horizontal, 32)
             }
-            .padding(.bottom, 40)
+            .padding(.bottom, 24)
         }
     }
 }

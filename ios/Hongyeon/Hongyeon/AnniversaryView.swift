@@ -10,85 +10,72 @@ struct AnniversaryView: View {
     // Saved on the phone, like the draft name: AppState sends it once sign-in finishes.
     @AppStorage(draftAnniversaryKey) private var draftAnniversary: String?
     // Starts from a day picked on an earlier visit (back to Name, then forward again).
-    @State private var date: Date? = UserDefaults.standard.string(forKey: draftAnniversaryKey)
-        .flatMap { anniversaryFormatter.date(from: $0) }
+    @State private var date: Date = UserDefaults.standard.string(forKey: draftAnniversaryKey)
+        .flatMap { anniversaryFormatter.date(from: $0) } ?? Date()
     @State private var goToSignIn = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var dayCount: Int? {
+        dayNumber(since: anniversaryFormatter.string(from: date), today: Date())
+    }
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            CornerThreadDecoration()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    OnboardingProgress(step: 1)
+                        .frame(maxWidth: .infinity) // centred even on left-aligned pages
+                        .padding(.bottom, 8)
 
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        OnboardingProgress(step: 1)
+                    Text("When did your\nstory begin?")
+                        .font(Theme.displayFont)
+                        .foregroundColor(Theme.textPrimary)
 
-                        CalendarArt()
-                            .frame(width: 150)
+                    Text("A day worth keeping close. You can add it later.")
+                        .font(Theme.bodyFont)
+                        .foregroundColor(Theme.textSecondary)
 
-                        VStack(spacing: 12) {
-                            Text("YOUR FIRST CHAPTER")
-                                .font(Theme.captionFont.weight(.semibold))
-                                .tracking(2)
-                                .foregroundColor(Theme.textSecondary)
+                    // Only days up to today, so the count can't start in the future.
+                    DatePicker("Your first day", selection: $date, in: ...Date(), displayedComponents: .date)
+                        .datePickerStyle(.wheel)
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Theme.line, lineWidth: 1)
+                        )
+                        .padding(.top, 16)
 
-                            Text("When did your\nstory begin?")
-                                .font(Theme.displayFont)
-                                .foregroundColor(Theme.textPrimary)
-
-                            Text("A day worth keeping close. This is optional.")
-                                .font(Theme.bodyFont)
-                                .foregroundColor(Theme.textSecondary)
-                        }
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
-
-                        AnniversaryCalendar(selection: $date)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(Theme.line, lineWidth: 1)
-                            )
-                            .padding(.horizontal, 20)
-                            .padding(.top, 8)
-
-                        Text("A small circle around a very big day.")
+                    if let dayCount {
+                        Text("That’s Day \(dayCount) together")
                             .font(Theme.handwrittenFont)
-                            .foregroundColor(Theme.textSecondary)
+                            .foregroundColor(Theme.accent)
+                            .contentTransition(.numericText(value: Double(dayCount)))
+                            .animation(reduceMotion ? nil : .snappy, value: dayCount)
+                            .padding(.top, 4)
                     }
-                    .padding(.top, 8)
-                    .padding(.bottom, 8)
-                }
-
-                VStack(spacing: 4) {
-                    Button {
-                        guard let date else { return }
-                        draftAnniversary = anniversaryFormatter.string(from: date)
-                        goToSignIn = true
-                    } label: {
-                        HStack(spacing: 10) {
-                            Text("Continue")
-                            Image(systemName: "arrow.right")
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(date == nil)
-
-                    Button("I’ll add this later") {
-                        draftAnniversary = nil
-                        goToSignIn = true
-                    }
-                    .font(Theme.bodyFont)
-                    .foregroundColor(Theme.textSecondary)
-                    .padding(.vertical, 10)
                 }
                 .padding(.horizontal, 32)
+                .padding(.top, 8)
                 .padding(.bottom, 8)
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                draftAnniversary = anniversaryFormatter.string(from: date)
+                goToSignIn = true
+            } label: {
+                HStack(spacing: 10) {
+                    Text("Continue")
+                    Image(systemName: "arrow.right")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .padding(.horizontal, 32)
+            .padding(.bottom, 16)
         }
         // Pushed from the Name screen while its keyboard is still up; without this the
         // content squeezes above the keyboard, then slides down as it goes away.
@@ -96,6 +83,13 @@ struct AnniversaryView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 NavWordmark()
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Skip") {
+                    draftAnniversary = nil
+                    goToSignIn = true
+                }
+                .foregroundColor(Theme.textSecondary)
             }
         }
         .navigationDestination(isPresented: $goToSignIn) {
@@ -108,4 +102,11 @@ struct AnniversaryView: View {
     NavigationStack {
         AnniversaryView()
     }
+}
+
+#Preview("Large text") {
+    NavigationStack {
+        AnniversaryView()
+    }
+    .environment(\.dynamicTypeSize, .accessibility3)
 }
