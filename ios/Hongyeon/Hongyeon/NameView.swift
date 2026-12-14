@@ -33,6 +33,7 @@ struct NameView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if !isMissingName {
                         OnboardingProgress(step: 1)
+                            .frame(maxWidth: .infinity) // centred even on left-aligned pages
                             .padding(.bottom, 8)
                     }
 

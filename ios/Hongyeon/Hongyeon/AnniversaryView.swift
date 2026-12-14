@@ -26,6 +26,7 @@ struct AnniversaryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     OnboardingProgress(step: 1)
+                        .frame(maxWidth: .infinity) // centred even on left-aligned pages
                         .padding(.bottom, 8)
 
                     Text("When did your\nstory begin?")
