@@ -5,13 +5,8 @@
 
 import SwiftUI
 
-// On trial (#142): a second Welcome slide with the thread between "you" and "them".
-// Switched in the dev menu; the slide stays only if it feels right on the phone.
-let welcomeSlideTwoTrialKey = "trialWelcomeSlideTwo"
-
 // First screen for anyone who isn't signed in.
 struct WelcomeView: View {
-    @AppStorage(welcomeSlideTwoTrialKey) private var showsSlideTwo = true
     @State private var slide = 0
 
     var body: some View {
@@ -24,18 +19,15 @@ struct WelcomeView: View {
                     .foregroundColor(Theme.textPrimary)
                     .padding(.top, 8)
 
-                if showsSlideTwo {
-                    TabView(selection: $slide) {
-                        heartSlide.tag(0)
-                        threadSlide.tag(1)
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-
-                    pageDots
-                        .padding(.bottom, 20)
-                } else {
-                    heartSlide
+                // Slide 1 says what Hongyeon feels like, slide 2 what it does.
+                TabView(selection: $slide) {
+                    heartSlide.tag(0)
+                    threadSlide.tag(1)
                 }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+
+                pageDots
+                    .padding(.bottom, 20)
 
                 VStack(spacing: 10) {
                     NavigationLink {

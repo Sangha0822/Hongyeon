@@ -14,14 +14,9 @@ import CoreLocation
 struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
-    @AppStorage(welcomeSlideTwoTrialKey) private var showsWelcomeSlideTwo = true
 
     var body: some View {
         VStack(spacing: 20) {
-            // Design trials (#142): flip these to compare versions on the phone.
-            Toggle("Trial: Welcome slide 2", isOn: $showsWelcomeSlideTwo)
-                .padding(.horizontal)
-
             Text("Location status: \(statusText)")
 
             Button("Request Location Permission") {

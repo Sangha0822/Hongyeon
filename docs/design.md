@@ -38,8 +38,9 @@ references are iOS.
 - **Welcome (W2), centred.** Small wordmark, a big two-line serif headline ("However far, / the
   thread *holds.*"), a large thread-heart drawing, then "Get started" (red) and "I already have
   an account" (outlined). From Medium and Tolan.
-- **Welcome, slide 2 (on trial).** The thread runs edge to edge between "you" and "them". Kept
-  only if it feels right on the phone. From Plenty of Fish and Kitchen Stories.
+- **Welcome, slide 2.** Swipe left: the thread runs edge to edge between "you" and "them",
+  under "Close, however *far.*". Slide 1 says what Hongyeon feels like, slide 2 what it does.
+  Kept after testing on the phone. From Plenty of Fish and Kitchen Stories.
 - **Name (N3), left-aligned.** Progress bar, "What should we call you?", then the name you type
   shown large in Caveat on a red line, as if signed, with a Next pill above the keyboard. From
   Atoms.
