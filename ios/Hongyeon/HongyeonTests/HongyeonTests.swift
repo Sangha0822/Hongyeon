@@ -5,6 +5,7 @@
 //  Created by Sangha Jeon on 12/13/26.
 //
 
+import CoreGraphics
 import Foundation
 import Testing
 @testable import Hongyeon
@@ -87,3 +88,148 @@ struct CompassTests {
         #expect(isLocationStale(updatedAt: now.addingTimeInterval(-(3 * 3600 + 60)), now: now))
     }
 }
+
+struct RopeTests {
+    private let size = CGSize(width: 390, height: 130)
+
+    private func lengths(_ points: [CGPoint]) -> [CGFloat] {
+        zip(points, points.dropFirst()).map { (a: CGPoint, b: CGPoint) -> CGFloat in hypot(b.x - a.x, b.y - a.y) }
+    }
+
+    private func settled(_ side: Rope.Side) -> Rope {
+        let rope = Rope(side: side)
+        rope.step(now: Date(), size: size, still: true)
+        return rope
+    }
+
+    @Test(arguments: [Rope.Side.left, .right])
+    func threadIsTiedAtItsCornerAndRestsNearTheMiddle(side: Rope.Side) {
+        let rope = settled(side)
+        #expect(rope.points.first == rope.anchor(in: size))
+        let tip = rope.points.last!, rest = rope.rest(in: size)
+        #expect(hypot(tip.x - rest.x, tip.y - rest.y) < 12)
+        // It keeps its spacing: no segment stretched or bunched up.
+        let spread = lengths(rope.points)
+        #expect(spread.max()! - spread.min()! < 1)
+    }
+
+    @Test func looseEndsAlmostMeetWithoutCrossing() {
+        let left = settled(.left).points.last!, right = settled(.right).points.last!
+        #expect(left.x < right.x)
+        #expect(right.x - left.x < size.width * 0.2)
+    }
+
+    @Test func tipFollowsTheFingerThenSpringsBack() {
+        let rope = Rope(side: .left)
+        var now = Date()
+        rope.step(now: now, size: size, still: false)
+        rope.grabTip(at: CGPoint(x: 60, y: 125))
+        rope.grabPoint = CGPoint(x: 60, y: 125)
+        for _ in 0..<60 {
+            now += 1.0 / 60
+            rope.step(now: now, size: size, still: false)
+        }
+        // While held, the tip has glided over to the finger.
+        let held = rope.points.last!
+        #expect(hypot(held.x - 60, held.y - 125) < 8)
+        rope.grabbed = nil
+        for _ in 0..<600 {
+            now += 1.0 / 60
+            rope.step(now: now, size: size, still: false)
+        }
+        #expect(rope.points.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+        let tip = rope.points.last!, rest = rope.rest(in: size)
+        #expect(hypot(tip.x - rest.x, tip.y - rest.y) < 40) // back near its resting spot, give or take the breeze
+    }
+
+    @Test func reachingBringsTheEndsCloser() {
+        #expect(Rope.reach(at: 0) == 0)
+        #expect(abs(Rope.reach(at: .pi / 1.2) - 1) < 0.0001)
+        let left = Rope(side: .left), right = Rope(side: .right)
+        let apart = right.rest(in: size).x - left.rest(in: size).x
+        let leaning = right.rest(in: size, reach: 1).x - left.rest(in: size, reach: 1).x
+        #expect(leaning > 0)                 // still not touching
+        #expect(leaning < apart * 0.3)       // but much closer
+    }
+}
+
+struct GhostTouchTests {
+    private let size = CGSize(width: 390, height: 130)
+
+    @Test func pullsThenLetsGoThenHides() {
+        let rope = Rope(side: .left)
+        let start = Date()
+        rope.step(now: start, size: size, still: true)
+        let ghost = GhostTouch()
+
+        #expect(ghost.update(now: start, rope: rope, size: size) == nil)                      // waits 1.5 s
+        #expect(ghost.update(now: start + 2.4, rope: rope, size: size) != nil)                // mid-pull
+        #expect(rope.grabbed == rope.points.count - 1)                                        // holding the tip
+        #expect(ghost.update(now: start + 3.7, rope: rope, size: size) == nil)                // let go, hidden
+        #expect(rope.grabbed == nil)
+        #expect(ghost.update(now: start + 10.4, rope: rope, size: size) != nil)               // again 8 s later
+    }
+
+    @Test func cancellingKeepsTheUsersHold() {
+        let rope = Rope(side: .left)
+        let start = Date()
+        rope.step(now: start, size: size, still: true)
+        let ghost = GhostTouch()
+        _ = ghost.update(now: start, rope: rope, size: size)
+        _ = ghost.update(now: start + 2.4, rope: rope, size: size)   // the ghost is pulling
+        ghost.cancel()
+        rope.grabTip(at: CGPoint(x: 100, y: 100))                    // the user's finger takes over
+        _ = ghost.update(now: start + 3.7, rope: rope, size: size)   // a later frame must not let go
+        #expect(rope.grabbed == rope.points.count - 1)
+    }
+}
+
+struct KnotSceneTests {
+    private let size = CGSize(width: 390, height: 180)
+
+    // Runs the opening: the tips swing in over `approachFrames`, then tie and hang for `tiedFrames`.
+    private func play(_ scene: KnotScene, approachFrames: Int = 110, tiedFrames: Int = 400) {
+        var now = Date()
+        for frame in 0..<approachFrames {
+            now += 1.0 / 60
+            scene.update(now: now, size: size, approach: CGFloat(frame) / CGFloat(approachFrames - 1), knotted: false, still: false)
+        }
+        for _ in 0..<tiedFrames {
+            now += 1.0 / 60
+            scene.update(now: now, size: size, approach: 1, knotted: true, still: false)
+        }
+    }
+
+    @Test func tiedEndsStayTogetherAndHangInTheMiddle() {
+        let scene = KnotScene()
+        play(scene)
+        let a = scene.left.points.last!, b = scene.right.points.last!
+        #expect(a == b)
+        let knot = scene.knot!
+        #expect(abs(knot.x - size.width / 2) < size.width * 0.1)
+        #expect(knot.y > scene.left.points.first!.y + 40)       // hangs well below the corners
+        #expect(knot.y < size.height)                            // but stays on the art
+        #expect(scene.left.points.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+    }
+
+    @Test func aHeldTipLeadsTheOther() {
+        let scene = KnotScene()
+        play(scene, tiedFrames: 60)
+        scene.left.grabTip(at: CGPoint(x: 120, y: 60))
+        var now = Date() + 100
+        for _ in 0..<90 {
+            now += 1.0 / 60
+            scene.update(now: now, size: size, approach: 1, knotted: true, still: false)
+        }
+        #expect(scene.right.points.last! == scene.left.points.last!)
+        #expect(hypot(scene.knot!.x - 120, scene.knot!.y - 60) < 10)
+    }
+
+    @Test func reduceMotionSettlesStraightIntoTheKnot() {
+        let scene = KnotScene()
+        scene.update(now: Date(), size: size, approach: 1, knotted: true, still: true)
+        #expect(scene.left.points.last! == scene.right.points.last!)
+        #expect(scene.knot!.y > scene.left.points.first!.y + 40)
+    }
+}
+

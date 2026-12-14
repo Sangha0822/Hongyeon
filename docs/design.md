@@ -51,24 +51,26 @@ references are iOS.
 
 ### Pairing
 
-- **Partner choice (P3), centred.** Loose-ends art and headline, then two large cards: red
-  "Invite your partner · Send a private code" and cream "I have a code · Enter the one they sent
-  you". From WHOOP and Discord.
-- **Invite (I3), centred.** Loose-ends art, then the code as one paper tile per character after
-  "HY-", the expiry, Copy and Share as two equal buttons, and the waiting line. From Opal and Lyft.
-- **Enter code, left-aligned (two versions on trial).**
-  - *E2:* one box per character after "HY-", a "Paste code" chip, and a Connect pill. From Paired
-    and Aave.
-  - *E3:* a picture of the invite message with an arrow at the code, then one large field. From
-    Numo.
-- **Connected, centred (two versions on trial).**
-  - *C2:* both initials joined by a thread that draws in, "You're *connected.*", and both names in
-    Caveat. From Runna and Base.
-  - *C3:* a big thread heart with falling petals, the headline, and a card saying "Your Home
-    starts at Day N", then "Go to Home". From Careem.
-
-The versions on trial are built behind a temporary switch. I choose on my phone, and the
-version I drop is deleted.
+- **Partner choice (P3), centred.** Two threads, one for each of us, drop in from the top
+  corners. Their loose ends almost meet in the middle and drift in a light breeze. Touch anywhere
+  on the art and the closer loose end follows the finger, springing back on release with a
+  soft tap (T1, a small rope simulation). Until the thread is first touched, a translucent
+  fingertip shows it can be pulled: it draws my loose end a little left and up, then lets go so it swings back toward the
+  other thread, as if chasing it, every 8 seconds. Then the headline and two large
+  cards: red "Invite your partner · Send a private code" and cream "I have a code · Enter the one
+  they sent you". From WHOOP and Discord; the rope from Art in Swift's "Button on Ropes".
+- **Invite (I3), centred.** The same two threads, but my partner's is only a faint dashed
+  outline, and the two ends keep leaning in to attach, almost touching, then easing back. Then the code as one paper tile per character after "HY-", the
+  expiry, Copy and Share as two equal buttons, and the waiting line. From Opal and Lyft.
+- **Enter code (E2), left-aligned.** One box per character after "HY-", filling as I type, a
+  Paste button and a Connect pill. A wrong code shakes the boxes with an error haptic. From
+  Paired and Aave. (E3, a picture of the invite message, was tried and dropped.)
+- **Connected (K1), centred.** The same two physics threads from Partner choice and Invite,
+  with our names along them near the corners, swing in and tie in the middle with a firm tap.
+  From then on they hang as one joined thread with a knot and two short tails, and a blossom
+  watercolour wash blooms out behind the knot like ink on paper. Dragging the knot swings the
+  whole thread. "Two ends, now *one thread.*" and the date we connected. (C2, C3 and a flat bow
+  were tried and dropped.)
 
 ### Location
 
@@ -103,12 +105,17 @@ and after states from its flows and design the movement between them. Every anim
 Reduce Motion by showing its finished state, and repeating ones stop when their page is covered.
 
 **Kept from today's app:** the thread drawing itself in (trim, 1.2–1.6s ease-in-out); the thread
-heart's slow beat (scale 1 ↔ 1.04, 1.2s) after it's drawn; the loose ends' tips fading in; the
-loose thread's gentle sway; the two ends knotting on Connected with a light haptic; the pulsing
+heart's slow beat (scale 1 ↔ 1.04, 1.2s) after it's drawn; the pulsing
 waiting dot on Invite; the direction turning over 1s (always by the shorter way round); and
 0.2–0.3s cross-fades between states.
 
 **New:**
+
+- Partner choice and Invite: the two threads' loose ends drift; the closer end follows a finger
+  (soft tap on grab and release) and springs back to almost meet in the middle. On Invite the
+  ends lean in and ease back about every five seconds, trying to attach.
+- Connected: the tips swing in and tie (medium tap at 1.8s), the wash blooms over 1.6s, then
+  the joined thread sways and can be dragged by its knot.
 
 | Where | What moves |
 | --- | --- |

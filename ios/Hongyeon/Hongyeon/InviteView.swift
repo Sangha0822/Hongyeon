@@ -19,14 +19,12 @@ struct InviteView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            CornerThreadDecoration()
-
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 12) {
                         OnboardingProgress(step: 3)
 
-                        LooseEndsArt()
+                        RopeThreadArt(partnerIsWaiting: true)
                             .padding(.vertical, 8)
 
                         VStack(spacing: 12) {
@@ -142,33 +140,16 @@ struct InviteView: View {
     }
 
     private func codeCard(_ info: PairingCodeInfo) -> some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 14) {
-                Text("YOUR INVITATION CODE")
-                    .font(Theme.captionFont.weight(.semibold))
-                    .tracking(1.5)
-                    .foregroundColor(Theme.textSecondary)
+        VStack(spacing: 12) {
+            CodeTiles(code: info.code, isCrossedOut: isExpired, popsIn: true)
 
-                Text(info.displayCode)
-                    .font(.system(size: 30, weight: .medium))
-                    .tracking(4)
-                    .strikethrough(isExpired)
-                    .foregroundColor(isExpired ? Theme.textSecondary : Theme.accent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+            Text(isExpired
+                 ? "Expired · This code can no longer be used"
+                 : "Expires \(info.expiresAt.formatted(.dateTime.month(.abbreviated).day().hour().minute())) · One use")
+                .font(Theme.captionFont)
+                .foregroundColor(Theme.textSecondary)
 
-                Text(isExpired
-                     ? "Expired · This code can no longer be used"
-                     : "Expires \(info.expiresAt.formatted(.dateTime.month(.abbreviated).day().hour().minute())) · One use")
-                    .font(Theme.captionFont)
-                    .foregroundColor(Theme.textSecondary)
-            }
-            .padding(.vertical, 24)
-            .padding(.horizontal, 16)
-
-            Rectangle().fill(Theme.line).frame(height: 1)
-
-            HStack(spacing: 0) {
+            HStack(spacing: 10) {
                 Button {
                     UIPasteboard.general.string = info.displayCode
                     justCopied = true
@@ -177,27 +158,19 @@ struct InviteView: View {
                         justCopied = false
                     }
                 } label: {
-                    Label(justCopied ? "Copied" : "Copy Code", systemImage: justCopied ? "checkmark" : "doc.on.doc")
-                        .frame(maxWidth: .infinity, minHeight: 50)
+                    Label(justCopied ? "Copied" : "Copy", systemImage: justCopied ? "checkmark" : "doc.on.doc")
                 }
-
-                Rectangle().fill(Theme.line).frame(width: 1, height: 50)
+                .buttonStyle(SecondaryButtonStyle())
 
                 ShareLink(item: "Join me on Hongyeon. My invitation code is \(info.displayCode).") {
-                    Label("Share Invitation", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity, minHeight: 50)
+                    Label("Share", systemImage: "square.and.arrow.up")
                 }
+                .buttonStyle(PrimaryButtonStyle())
             }
-            .font(Theme.captionFont.weight(.medium))
-            .foregroundColor(Theme.textPrimary)
+            .padding(.top, 8)
             .disabled(isExpired)
             .opacity(isExpired ? 0.4 : 1)
         }
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Theme.line, lineWidth: 1)
-        )
     }
 
     private var waitingFooter: some View {

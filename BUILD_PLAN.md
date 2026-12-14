@@ -152,9 +152,8 @@ storage outside PostgreSQL (after launch).
 4. ✅ **iPhone only (#196).** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
    iPad layout review.
 5. **Design pass (#142).** Rebuild the onboarding, pairing and location pages and the Account
-   and Anniversary sheets from `docs/design.md`, in three PRs (one per flow). Pick the versions
-   on trial (Enter code E2/E3, Connected C2/C3) on my phone, and decide
-   whether the one-time "Welcome home" screen is still wanted.
+   and Anniversary sheets from `docs/design.md`, in three PRs (one per flow), and decide whether
+   the one-time "Welcome home" screen is still wanted.
 6. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
    "paused" instead of a stale distance.
 7. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,

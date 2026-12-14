@@ -17,6 +17,10 @@ struct DevMenuView: View {
 
     var body: some View {
         VStack(spacing: 20) {
+            Button("Show the Connected page again") {
+                AppState.shared.justConnected = true
+            }
+
             Text("Location status: \(statusText)")
 
             Button("Request Location Permission") {

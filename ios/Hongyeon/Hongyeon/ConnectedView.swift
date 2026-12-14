@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-// A short celebration shown once to both partners right after pairing.
+// A short celebration shown once to both partners right after pairing: the two loose ends
+// from Partner choice and Invite meet and tie.
 struct ConnectedView: View {
     @ObservedObject private var appState = AppState.shared
 
@@ -13,68 +14,39 @@ struct ConnectedView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            CornerThreadDecoration()
+            ScrollView {
+                VStack(spacing: 12) {
+                    OnboardingProgress(step: 3)
 
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        OnboardingProgress(step: 3)
+                    TiedThreadArt(leftName: appState.displayName ?? "You",
+                                  rightName: appState.partnerName ?? "Your partner")
+                        .padding(.vertical, 12)
 
-                        PairingThreadArt()
-                            .padding(.vertical, 8)
-
-                        VStack(spacing: 12) {
-                            Text("You’re connected.")
-                                .font(Theme.displayFont)
-                                .foregroundColor(Theme.textPrimary)
-
-                            Text("Two ends. One beginning.")
-                                .font(Theme.bodyFont)
-                                .foregroundColor(Theme.textSecondary)
-
-                            HStack(spacing: 14) {
-                                Text(appState.displayName ?? "You")
-                                ThreadHeart()
-                                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                                    .frame(width: 36, height: 19)
-                                    .accessibilityHidden(true)
-                                Text(appState.partnerName ?? "Your partner")
-                            }
-                            .font(Theme.taglineFont)
-                            .foregroundColor(Theme.textPrimary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(.top, 16)
-
-                            Text("No matter how far, never really apart.")
-                                .font(Theme.handwrittenFont)
-                                .foregroundColor(Theme.textSecondary)
-                                .padding(.top, 8)
-                        }
+                    Text("Two ends,\nnow \(Text("one thread.").italic().foregroundStyle(Theme.accent))")
+                        .font(Theme.heroHeadlineFont)
+                        .foregroundColor(Theme.textPrimary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
-                    }
-                    .padding(.top, 8)
-                }
 
-                VStack(spacing: 12) {
-                    Button {
-                        appState.justConnected = false
-                    } label: {
-                        HStack(spacing: 10) {
-                            Text("Continue")
-                            Image(systemName: "arrow.right")
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-
-                    Text("A connection that belongs only to you.")
-                        .font(Theme.captionFont)
+                    Text("Connected on \(Date().formatted(.dateTime.month(.wide).day().year()))")
+                        .font(Theme.bodyFont)
                         .foregroundColor(Theme.textSecondary)
                 }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 16)
+                .padding(.top, 8)
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                appState.justConnected = false
+            } label: {
+                HStack(spacing: 10) {
+                    Text("Continue")
+                    Image(systemName: "arrow.right")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .padding(.horizontal, 32)
+            .padding(.bottom, 16)
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
