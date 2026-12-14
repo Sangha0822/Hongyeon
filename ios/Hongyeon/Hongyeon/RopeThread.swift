@@ -172,6 +172,8 @@ final class Rope {
     var grabbed: Int?
     var grabPoint: CGPoint = .zero
     private var reach: CGFloat = 0 // 0 = resting apart, 1 = tips almost touching
+    var restOverride: CGPoint?      // set by a scene that steers where the tip rests
+    var springStrength: CGFloat = 0.06
 
     init(side: Side) {
         self.side = side
@@ -195,7 +197,7 @@ final class Rope {
         CGFloat(0.5 - 0.5 * cos(time * 1.2))
     }
 
-    func step(now: Date, size: CGSize, still: Bool, reaching: Bool = false) {
+    func step(now: Date, size: CGSize, still: Bool, reaching: Bool = false, breeze: Bool = true) {
         if size != self.size || points.isEmpty {
             reset(size: size)
             // Let it settle into its resting curve before the first frame.
@@ -208,11 +210,16 @@ final class Rope {
         lastTime = now
         let time = now.timeIntervalSinceReferenceDate
         reach = reaching ? Rope.reach(at: time) : 0
-        advance(dt: dt, time: time, breeze: true)
+        advance(dt: dt, time: time, breeze: breeze)
     }
 
     func tipDistance(to location: CGPoint) -> CGFloat {
         points.last.map { distance($0, location) } ?? .infinity
+    }
+
+    // Moves the loose end without changing its speed (used to hold two tips together as a knot).
+    func setTip(_ point: CGPoint) {
+        points[count - 1] = point
     }
 
     // The loose end starts following the finger.
@@ -235,7 +242,7 @@ final class Rope {
 
     private func advance(dt: Double, time: Double, breeze: Bool) {
         let start = anchor(in: size)
-        let end = rest(in: size, reach: reach)
+        let end = restOverride ?? rest(in: size, reach: reach)
         let tip = count - 1
         let dt2 = CGFloat(dt * dt)
         let gravity = size.height * 2.0
@@ -251,8 +258,8 @@ final class Rope {
         }
         // A soft spring draws the loose tip back toward its resting spot.
         if grabbed != tip {
-            points[tip].x += (end.x - points[tip].x) * 0.06
-            points[tip].y += (end.y - points[tip].y) * 0.06
+            points[tip].x += (end.x - points[tip].x) * springStrength
+            points[tip].y += (end.y - points[tip].y) * springStrength
         }
         // The held tip glides after the finger rather than jumping to it; keeping its last
         // position makes the release swing naturally.

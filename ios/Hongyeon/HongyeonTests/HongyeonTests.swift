@@ -184,3 +184,52 @@ struct GhostTouchTests {
     }
 }
 
+struct KnotSceneTests {
+    private let size = CGSize(width: 390, height: 180)
+
+    // Runs the opening: the tips swing in over `approachFrames`, then tie and hang for `tiedFrames`.
+    private func play(_ scene: KnotScene, approachFrames: Int = 110, tiedFrames: Int = 400) {
+        var now = Date()
+        for frame in 0..<approachFrames {
+            now += 1.0 / 60
+            scene.update(now: now, size: size, approach: CGFloat(frame) / CGFloat(approachFrames - 1), knotted: false, still: false)
+        }
+        for _ in 0..<tiedFrames {
+            now += 1.0 / 60
+            scene.update(now: now, size: size, approach: 1, knotted: true, still: false)
+        }
+    }
+
+    @Test func tiedEndsStayTogetherAndHangInTheMiddle() {
+        let scene = KnotScene()
+        play(scene)
+        let a = scene.left.points.last!, b = scene.right.points.last!
+        #expect(a == b)
+        let knot = scene.knot!
+        #expect(abs(knot.x - size.width / 2) < size.width * 0.1)
+        #expect(knot.y > scene.left.points.first!.y + 40)       // hangs well below the corners
+        #expect(knot.y < size.height)                            // but stays on the art
+        #expect(scene.left.points.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+    }
+
+    @Test func aHeldTipLeadsTheOther() {
+        let scene = KnotScene()
+        play(scene, tiedFrames: 60)
+        scene.left.grabTip(at: CGPoint(x: 120, y: 60))
+        var now = Date() + 100
+        for _ in 0..<90 {
+            now += 1.0 / 60
+            scene.update(now: now, size: size, approach: 1, knotted: true, still: false)
+        }
+        #expect(scene.right.points.last! == scene.left.points.last!)
+        #expect(hypot(scene.knot!.x - 120, scene.knot!.y - 60) < 10)
+    }
+
+    @Test func reduceMotionSettlesStraightIntoTheKnot() {
+        let scene = KnotScene()
+        scene.update(now: Date(), size: size, approach: 1, knotted: true, still: true)
+        #expect(scene.left.points.last! == scene.right.points.last!)
+        #expect(scene.knot!.y > scene.left.points.first!.y + 40)
+    }
+}
+

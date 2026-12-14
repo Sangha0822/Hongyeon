@@ -65,10 +65,12 @@ references are iOS.
 - **Enter code (E2), left-aligned.** One box per character after "HY-", filling as I type, a
   Paste button and a Connect pill. A wrong code shakes the boxes with an error haptic. From
   Paired and Aave. (E3, a picture of the invite message, was tried and dropped.)
-- **Connected (CN1), centred.** The thread comes in from both edges with our names at its ends,
-  ties into a small bow with a soft tap, then hangs and sways. "Two ends, now *one thread.*" and
-  the date we connected. From the red-thread legend and Runna. (C2 and C3 were tried and
-  dropped.)
+- **Connected (K1), centred.** The same two physics threads from Partner choice and Invite,
+  with our names along them near the corners, swing in and tie in the middle with a firm tap.
+  From then on they hang as one joined thread with a knot and two short tails, and a blossom
+  watercolour wash blooms out behind the knot like ink on paper. Dragging the knot swings the
+  whole thread. "Two ends, now *one thread.*" and the date we connected. (C2, C3 and a flat bow
+  were tried and dropped.)
 
 ### Location
 
@@ -112,7 +114,8 @@ waiting dot on Invite; the direction turning over 1s (always by the shorter way 
 - Partner choice and Invite: the two threads' loose ends drift; the closer end follows a finger
   (soft tap on grab and release) and springs back to almost meet in the middle. On Invite the
   ends lean in and ease back about every five seconds, trying to attach.
-- Connected: the ends draw in, tie into a bow with a soft tap, then the knot sways gently.
+- Connected: the tips swing in and tie (medium tap at 1.8s), the wash blooms over 1.6s, then
+  the joined thread sways and can be dragged by its knot.
 
 | Where | What moves |
 | --- | --- |
