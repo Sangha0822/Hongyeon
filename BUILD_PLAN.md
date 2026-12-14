@@ -15,7 +15,8 @@ deploys from CI. The first TestFlight build (1.0, build 1) runs on a real iPhone
 The "Always" permission is in, and every page has a chosen layout (`docs/design.md`).
 Home is now our dates on a red thread, with the compass on its own tab.
 v1.0 builds for iPhone only.
-**Next up: v1.0 step 5 — the design pass (#142), page by page, before the remaining features.**
+Every page is rebuilt in the new design (#142).
+**Next up: v1.0 step 6 — pause sharing (#197).**
 
 ---
 
@@ -151,9 +152,10 @@ storage outside PostgreSQL (after launch).
    pause, the nudge and the countdown land straight on it.
 4. ✅ **iPhone only (#196).** Drop iPad as a target, so the App Store doesn't need iPad screenshots or an
    iPad layout review.
-5. **Design pass (#142).** Rebuild the onboarding, pairing and location pages and the Account
-   and Anniversary sheets from `docs/design.md`, in three PRs (one per flow), and decide whether
-   the one-time "Welcome home" screen is still wanted.
+5. ✅ **Design pass (#142).** Rebuilt the onboarding, pairing and location pages, the Account and
+   Anniversary sheets and the launch screen from `docs/design.md` (#206, #207, #208). The
+   one-time "Welcome home" screen was dropped: Connected and Home's thread already give that
+   moment.
 6. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
    "paused" instead of a stale distance.
 7. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,

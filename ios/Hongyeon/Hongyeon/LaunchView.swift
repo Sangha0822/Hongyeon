@@ -8,8 +8,11 @@ import SwiftUI
 // Shown while the app asks the server who the user is, or when it couldn't reach the server.
 // The thread heart and the wordmark sit in the centre, like most apps' launch screens. A
 // spinner appears only if the answer is slow (e.g. the server waking up).
+// The heart draws itself in only on the first launch after install; later it's already drawn,
+// so a fast answer never flashes a half-drawn heart.
 struct LaunchView: View {
     let isUnreachable: Bool
+    var drawsIn = false // the heart draws itself in only on the very first launch
     @State private var isRetrying = false
     @State private var isSlow = false
 
@@ -20,7 +23,7 @@ struct LaunchView: View {
             VStack(spacing: 0) {
                 Spacer()
 
-                ThreadHeartArt()
+                ThreadHeartArt(drawsIn: drawsIn)
                     .frame(width: 150)
 
                 Text("Hongyeon")
@@ -65,7 +68,8 @@ struct LaunchView: View {
             }
         }
         .task {
-            try? await Task.sleep(for: .seconds(1.5))
+            // After the first launch's draw-in, so the spinner never interrupts it.
+            try? await Task.sleep(for: .seconds(drawsIn ? 2.5 : 1.5))
             withAnimation(.easeIn(duration: 0.3)) { isSlow = true }
         }
     }

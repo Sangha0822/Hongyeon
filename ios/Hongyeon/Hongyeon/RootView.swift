@@ -12,6 +12,10 @@ struct RootView: View {
     @ObservedObject private var locationManager = LocationManager.shared
     @ObservedObject private var appState = AppState.shared
     @Environment(\.scenePhase) private var scenePhase
+    // The first launch after install waits for the heart to finish drawing; later ones don't wait.
+    @AppStorage("hasSeenLaunchAnimation") private var hasSeenLaunchAnimation = false
+    @State private var isFirstLaunch = !UserDefaults.standard.bool(forKey: "hasSeenLaunchAnimation")
+    @State private var holdsLaunch = !UserDefaults.standard.bool(forKey: "hasSeenLaunchAnimation")
     #if DEBUG
     @State private var devMenuTapCount = 0
     @State private var showDevMenu = false
@@ -20,9 +24,9 @@ struct RootView: View {
     var body: some View {
         ZStack {
             Group {
-                switch appState.status {
+                switch holdsLaunch ? .checking : appState.status {
                 case .checking, .unreachable:
-                    LaunchView(isUnreachable: appState.status == .unreachable)
+                    LaunchView(isUnreachable: appState.status == .unreachable, drawsIn: isFirstLaunch)
                 case .signedOut:
                     NavigationStack {
                         WelcomeView()
@@ -57,6 +61,7 @@ struct RootView: View {
             }
             // Screens fade into each other instead of cutting when the account status changes.
             .animation(.easeInOut(duration: 0.3), value: appState.status)
+            .animation(.easeInOut(duration: 0.3), value: holdsLaunch)
 
             #if DEBUG
             // Top centre, over the wordmark, so it never covers a back button or Home's gear.
@@ -77,6 +82,12 @@ struct RootView: View {
         }
         .task {
             await AppState.shared.refresh()
+        }
+        .task {
+            guard holdsLaunch else { return }
+            try? await Task.sleep(for: .seconds(1.8)) // the heart's 1.6s draw-in, then a beat
+            hasSeenLaunchAnimation = true
+            holdsLaunch = false
         }
         // Coming back to the app re-checks the account, so a change made while it was in the
         // background (like the partner disconnecting) shows even if no push arrived.

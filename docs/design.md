@@ -35,6 +35,11 @@ references are iOS.
 
 ### Onboarding
 
+- **Launch, centred.** The thread heart with "Hongyeon" in Caveat under it, in the middle of the
+  screen, like most apps' launch screens (Headspace, Flo). No spinner unless the answer is slow
+  (over 1.5s, e.g. the server waking up), and then a small one fades in under the logo. The
+  first launch after install waits for the heart to draw itself in (about 1.8s); later launches
+  show it already drawn and open as soon as the app is ready.
 - **Welcome (W2), centred.** Small wordmark, a big two-line serif headline ("However far, / the
   thread *holds.*"), a large thread-heart drawing, then "Get started" (red) and "I already have
   an account" (outlined). From Medium and Tolan.
@@ -91,10 +96,10 @@ references are iOS.
   down the page with dates hanging on it: today ("Day 275 together"), the next meetup ("In 18
   days · You meet"), the next milestone ("In 25 days · Day 300"), and the anniversary ("Mar 14 ·
   One year"). Each date only appears once its data exists. A round red "Thinking of you" button
-  floats beside the tab bar. If someone kept "While Using" when asked for "Always", a slim note at the top
-  ("Updates only while Hongyeon is open · Turn on Always") opens Settings, and goes away once
-  Always is on; Compass shows the fuller card. The photo wall after launch can hang on the same thread. From
-  Canopi and Deepstash.
+  floats beside the tab bar. The photo wall after launch can hang on the same thread. From Canopi
+  and Deepstash. If someone kept "While Using" when asked for "Always", a slim note at the top
+  ("Updates only while Hongyeon is open · Turn on Always") opens Settings and goes away once
+  Always is on; Compass shows the fuller card.
 - **Compass tab.** "Which way to *name*", a paper compass whose needle points at your partner
   with their initial at the tip, the distance as a big serif number, and "Updated 12 min ago ·
   Refresh". Never imply the location is live. From Lumy and Slopes.
