@@ -51,24 +51,21 @@ references are iOS.
 
 ### Pairing
 
-- **Partner choice (P3), centred.** Loose-ends art and headline, then two large cards: red
-  "Invite your partner · Send a private code" and cream "I have a code · Enter the one they sent
-  you". From WHOOP and Discord.
-- **Invite (I3), centred.** Loose-ends art, then the code as one paper tile per character after
-  "HY-", the expiry, Copy and Share as two equal buttons, and the waiting line. From Opal and Lyft.
-- **Enter code, left-aligned (two versions on trial).**
-  - *E2:* one box per character after "HY-", a "Paste code" chip, and a Connect pill. From Paired
-    and Aave.
-  - *E3:* a picture of the invite message with an arrow at the code, then one large field. From
-    Numo.
-- **Connected, centred (two versions on trial).**
-  - *C2:* both initials joined by a thread that draws in, "You're *connected.*", and both names in
-    Caveat. From Runna and Base.
-  - *C3:* a big thread heart with falling petals, the headline, and a card saying "Your Home
-    starts at Day N", then "Go to Home". From Careem.
-
-The versions on trial are built behind a temporary switch. I choose on my phone, and the
-version I drop is deleted.
+- **Partner choice (P3), centred.** A slack red thread hanging between two dots that sways
+  a little; drag it and it swings back with a soft tap (LE1, a small rope simulation). Then the
+  headline and two large cards: red "Invite your partner · Send a private code" and cream "I have
+  a code · Enter the one they sent you". From WHOOP and Discord; the rope from Art in Swift's
+  "Button on Ropes" and Hinge's reaching hands.
+- **Invite (I3), centred.** The same thread, but only my end is tied and the other hangs loose,
+  waiting. Then the code as one paper tile per character after "HY-", the expiry, Copy and Share
+  as two equal buttons, and the waiting line. From Opal and Lyft.
+- **Enter code (E2), left-aligned.** One box per character after "HY-", filling as I type, a
+  Paste button and a Connect pill. A wrong code shakes the boxes with an error haptic. From
+  Paired and Aave. (E3, a picture of the invite message, was tried and dropped.)
+- **Connected (CN1), centred.** The thread comes in from both edges with our names at its ends,
+  ties into a small bow with a soft tap, then hangs and sways. "Two ends, now *one thread.*" and
+  the date we connected. From the red-thread legend and Runna. (C2 and C3 were tried and
+  dropped.)
 
 ### Location
 
@@ -103,12 +100,15 @@ and after states from its flows and design the movement between them. Every anim
 Reduce Motion by showing its finished state, and repeating ones stop when their page is covered.
 
 **Kept from today's app:** the thread drawing itself in (trim, 1.2–1.6s ease-in-out); the thread
-heart's slow beat (scale 1 ↔ 1.04, 1.2s) after it's drawn; the loose ends' tips fading in; the
-loose thread's gentle sway; the two ends knotting on Connected with a light haptic; the pulsing
+heart's slow beat (scale 1 ↔ 1.04, 1.2s) after it's drawn; the pulsing
 waiting dot on Invite; the direction turning over 1s (always by the shorter way round); and
 0.2–0.3s cross-fades between states.
 
 **New:**
+
+- Partner choice and Invite: the hanging thread sways and can be tugged (soft tap on grab and
+  release); on Invite the loose end swings.
+- Connected: the ends draw in, tie into a bow with a soft tap, then the knot sways gently.
 
 | Where | What moves |
 | --- | --- |

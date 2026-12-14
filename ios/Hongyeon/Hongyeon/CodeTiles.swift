@@ -5,13 +5,6 @@
 
 import SwiftUI
 
-// Versions on trial during the design pass (#142), switched in the dev menu.
-// The version I drop gets deleted, along with its key here.
-enum DesignTrial {
-    static let enterCodeKey = "trialEnterCode"   // "E2" code boxes, "E3" picture of the message
-    static let connectedKey = "trialConnected"   // "C2" initials and knot, "C3" heart and petals
-}
-
 // "HY-" and one paper tile per code character: Invite shows the whole code, Enter code fills
 // the tiles as they're typed.
 struct CodeTiles: View {

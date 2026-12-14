@@ -24,7 +24,7 @@ struct InviteView: View {
                     VStack(spacing: 12) {
                         OnboardingProgress(step: 3)
 
-                        LooseEndsArt()
+                        RopeThreadArt(isOtherEndLoose: true)
                             .padding(.vertical, 8)
 
                         VStack(spacing: 12) {

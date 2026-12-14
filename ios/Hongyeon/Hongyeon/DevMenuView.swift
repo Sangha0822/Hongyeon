@@ -14,29 +14,12 @@ import CoreLocation
 struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
-    @AppStorage(DesignTrial.enterCodeKey) private var enterCodeTrial = "E2"
-    @AppStorage(DesignTrial.connectedKey) private var connectedTrial = "C2"
 
     var body: some View {
         VStack(spacing: 20) {
-            // Design trials (#142): pick a version, then open the page to compare on the phone.
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Design trials").font(.headline)
-                Picker("Enter code", selection: $enterCodeTrial) {
-                    Text("E2 · code boxes").tag("E2")
-                    Text("E3 · message").tag("E3")
-                }
-                .pickerStyle(.segmented)
-                Picker("Connected", selection: $connectedTrial) {
-                    Text("C2 · initials").tag("C2")
-                    Text("C3 · heart").tag("C3")
-                }
-                .pickerStyle(.segmented)
-                Button("Show the Connected page again") {
-                    AppState.shared.justConnected = true
-                }
+            Button("Show the Connected page again") {
+                AppState.shared.justConnected = true
             }
-            .padding(.horizontal)
 
             Text("Location status: \(statusText)")
 

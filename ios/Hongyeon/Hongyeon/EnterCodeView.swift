@@ -7,7 +7,6 @@ import SwiftUI
 
 // "I have a code": the joiner types their partner's invitation code and connects.
 struct EnterCodeView: View {
-    @AppStorage(DesignTrial.enterCodeKey) private var trial = "E2"
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var entered = "" // only the six code characters; "HY-" is shown, never typed
     @State private var isJoining = false
@@ -39,11 +38,6 @@ struct EnterCodeView: View {
                         .frame(maxWidth: .infinity) // centred even on left-aligned pages
                         .padding(.bottom, 8)
 
-                    if trial == "E3" {
-                        messageHint
-                            .padding(.bottom, 4)
-                    }
-
                     Text("Find your\nother end")
                         .font(Theme.displayFont)
                         .foregroundColor(Theme.textPrimary)
@@ -52,14 +46,8 @@ struct EnterCodeView: View {
                         .font(Theme.bodyFont)
                         .foregroundColor(Theme.textSecondary)
 
-                    Group {
-                        if trial == "E3" {
-                            codeField
-                        } else {
-                            codeBoxes
-                        }
-                    }
-                    .padding(.top, 16)
+                    codeBoxes
+                        .padding(.top, 16)
                     .modifier(ShakeEffect(shakes: shakes))
                     .sensoryFeedback(.error, trigger: failures)
                     .onChange(of: entered) { _, newValue in
@@ -77,16 +65,14 @@ struct EnterCodeView: View {
                     }
 
                     HStack {
-                        if trial != "E3" {
-                            PasteButton(payloadType: String.self) { strings in
-                                Task { @MainActor in
-                                    entered = cleaned(strings.first ?? "")
-                                }
+                        PasteButton(payloadType: String.self) { strings in
+                            Task { @MainActor in
+                                entered = cleaned(strings.first ?? "")
                             }
-                            .tint(Theme.accent)
-                            .buttonBorderShape(.capsule)
-                            .labelStyle(.titleAndIcon)
                         }
+                        .tint(Theme.accent)
+                        .buttonBorderShape(.capsule)
+                        .labelStyle(.titleAndIcon)
 
                         Spacer()
 
@@ -127,7 +113,7 @@ struct EnterCodeView: View {
         }
     }
 
-    // E2: one box per character. The real text field sits on top with clear text, so typing,
+    // One box per character. The real text field sits on top with clear text, so typing,
     // pasting and deleting work as usual while the boxes show what's typed.
     private var codeBoxes: some View {
         ZStack {
@@ -143,31 +129,6 @@ struct EnterCodeView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // E3: one large field with "HY-" in front.
-    private var codeField: some View {
-        HStack(spacing: 0) {
-            Text("HY-")
-                .foregroundColor(Theme.textSecondary)
-            textField
-                .foregroundColor(Theme.textPrimary)
-                .tint(Theme.accent)
-        }
-        .font(.system(size: 24, weight: .medium))
-        .tracking(4)
-        .padding(.vertical, 16)
-        .padding(.horizontal, 18)
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(errorMessage == nil ? Theme.line : Theme.accent, lineWidth: 1)
-        )
-        // Tapping anywhere in the box, including on "HY-", puts the cursor in the field.
-        .contentShape(Rectangle())
-        .onTapGesture {
-            isFieldFocused = true
-        }
-    }
-
     private var textField: some View {
         TextField("", text: $entered)
             .textInputAutocapitalization(.characters)
@@ -177,35 +138,6 @@ struct EnterCodeView: View {
             .onSubmit(join)
             .focused($isFieldFocused)
             .accessibilityLabel("Your partner’s invitation code")
-    }
-
-    // E3: a picture of the invitation message, with an arrow pointing at the code.
-    private var messageHint: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Their message looks like this")
-                .font(Theme.captionFont)
-                .foregroundColor(Theme.textSecondary)
-
-            Text("Join me on Hongyeon. My invitation code is \(Text("HY-K7MQ2X").bold().foregroundStyle(Theme.accent).underline()).")
-                .font(Theme.captionFont)
-                .foregroundColor(Theme.textPrimary)
-                .padding(.vertical, 10)
-                .padding(.horizontal, 12)
-                .background(Theme.line.opacity(0.6), in: UnevenRoundedRectangle(
-                    topLeadingRadius: 14, bottomLeadingRadius: 4, bottomTrailingRadius: 14, topTrailingRadius: 14))
-                .padding(.trailing, 40)
-
-            HStack {
-                Spacer()
-                Text("this part")
-                    .font(Theme.handwrittenFont)
-                    .foregroundColor(Theme.accent)
-                Image(systemName: "arrow.turn.left.up")
-                    .foregroundColor(Theme.accent)
-            }
-            .padding(.trailing, 48)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func join() {
@@ -249,7 +181,7 @@ struct EnterCodeView: View {
     }
 }
 
-#Preview("E2") {
+#Preview {
     NavigationStack {
         EnterCodeView()
     }

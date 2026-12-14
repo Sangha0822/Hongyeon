@@ -21,7 +21,7 @@ struct PartnerChoiceView: View {
                         OnboardingProgress(step: 3)
 
                         // Full screen width, so each end runs off its edge.
-                        LooseEndsArt()
+                        RopeThreadArt()
                             .padding(.vertical, 8)
 
                         VStack(spacing: 12) {
