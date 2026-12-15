@@ -23,7 +23,7 @@ async def test_posting_again_overwrites_the_one_row_instead_of_keeping_history(c
 async def test_reading_while_unpaired_says_not_paired(client, make_user):
     user = await make_user()
     body = (await client.get("/location", headers=auth(user))).json()
-    assert body == {"paired": False, "lat": None, "lng": None, "updated_at": None}
+    assert body == {"paired": False, "paused": False, "paused_at": None, "lat": None, "lng": None, "updated_at": None}
 
 
 async def test_reading_before_the_partner_has_shared_returns_nulls(client, make_user):
@@ -32,7 +32,7 @@ async def test_reading_before_the_partner_has_shared_returns_nulls(client, make_
     await pair(mina, jamie)
 
     body = (await client.get("/location", headers=auth(mina))).json()
-    assert body == {"paired": True, "lat": None, "lng": None, "updated_at": None}
+    assert body == {"paired": True, "paused": False, "paused_at": None, "lat": None, "lng": None, "updated_at": None}
 
 
 async def test_reading_returns_the_partners_location_not_your_own(client, make_user):

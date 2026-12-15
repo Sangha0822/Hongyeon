@@ -34,6 +34,9 @@ class User(Base):
     apple_refresh_token: Mapped[str | None] = mapped_column(String, nullable=True)
     # Which Apple push server apns_token belongs to: "sandbox" (Xcode builds) or "production".
     apns_environment: Mapped[str | None] = mapped_column(String, nullable=True)
+    # When this person paused sharing their location, or None while sharing. While paused their
+    # location row is deleted and new locations are ignored.
+    sharing_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 class PairingCode(Base):
     __tablename__ = "pairing_codes"
