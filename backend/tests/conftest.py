@@ -47,6 +47,7 @@ class FakeAPNs:
     def __init__(self):
         self.sent = []          # device tokens, in the order they were pushed
         self.servers = []       # "sandbox" or "production" for each push, same order
+        self.requests = []      # the full requests, for checking what a push says
         self.answer = "Success"  # or "BadDeviceToken", "Unregistered", or an exception to raise
         self._server = None
 
@@ -56,6 +57,7 @@ class FakeAPNs:
 
     async def send_notification(self, request):
         self.sent.append(request.device_token)
+        self.requests.append(request)
         self.servers.append(self._server)
         if isinstance(self.answer, Exception):
             raise self.answer
