@@ -44,7 +44,23 @@ struct PartnerLocationStatus {
     let updatedAt: Date?
 }
 
-func fetchPartnerLocationStatus() async -> PartnerLocationStatus? {
+// What the server says about the partner's location.
+enum PartnerLocation {
+    case shared(PartnerLocationStatus)
+    case paused(since: Date?)
+    case notSharedYet
+}
+
+// The server's timestamps: ISO 8601 with fractional seconds.
+private func serverDate(_ value: Any?) -> Date? {
+    guard let string = value as? String else { return nil }
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter.date(from: string)
+}
+
+// nil means the request failed, so the screen can keep what it already shows.
+func fetchPartnerLocationStatus() async -> PartnerLocation? {
     guard let token = SessionStore.load() else { return nil }
 
     let url = URL(string: "https://hongyeon-api.onrender.com/location")!
@@ -60,22 +76,38 @@ func fetchPartnerLocationStatus() async -> PartnerLocationStatus? {
             await AppState.shared.refresh()
             return nil
         }
-        guard let lat = json["lat"] as? Double, let lng = json["lng"] as? Double else { return nil }
-
-        var updatedAt: Date? = nil
-        if let updatedAtString = json["updated_at"] as? String {
-            let isoFormatter = ISO8601DateFormatter()
-            isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            updatedAt = isoFormatter.date(from: updatedAtString)
+        if json["paused"] as? Bool == true {
+            return .paused(since: serverDate(json["paused_at"]))
         }
+        guard let lat = json["lat"] as? Double, let lng = json["lng"] as? Double else { return .notSharedYet }
 
-        return PartnerLocationStatus(lat: lat, lng: lng, updatedAt: updatedAt)
+        return .shared(PartnerLocationStatus(lat: lat, lng: lng, updatedAt: serverDate(json["updated_at"])))
     } catch {
         print("Failed to fetch partner location status: \(error.localizedDescription)")
         return nil
     }
 }
 
+
+// Pauses or resumes sharing my location. Returns whether the server accepted it.
+func setSharingPaused(_ paused: Bool) async -> Bool {
+    guard let token = SessionStore.load() else { return false }
+
+    let url = URL(string: "https://hongyeon-api.onrender.com/me/sharing")!
+    var request = URLRequest(url: url)
+    request.httpMethod = "PUT"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    request.httpBody = try? JSONSerialization.data(withJSONObject: ["paused": paused])
+
+    do {
+        let (_, response) = try await URLSession.shared.data(for: request)
+        return (response as? HTTPURLResponse)?.statusCode == 200
+    } catch {
+        print("Pause sharing failed: \(error.localizedDescription)")
+        return false
+    }
+}
 
 func fetchPartnerLocation(receivedAt: Date) async {
     let displayFormatter = DateFormatter()

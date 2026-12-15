@@ -102,9 +102,12 @@ references are iOS.
   Always is on; Compass shows the fuller card.
 - **Compass tab.** "Which way to *name*", a paper compass whose needle points at your partner
   with their initial at the tip, the distance as a big serif number, and "Updated 12 min ago ·
-  Refresh". Never imply the location is live. From Lumy and Slopes.
+  Refresh". Never imply the location is live. From Lumy and Slopes. A quiet "Pause sharing"
+  button sits below; while paused, a card says so with a "Resume sharing" pill. When the partner
+  has paused, the page says "*name* paused sharing · Paused since 9:41 PM" and shows no distance.
 - **Account sheet (AC2).** A couple card first (initials joined by the thread, both names,
-  "Together since Mar 14 · Day 275"), then rows for Anniversary, Privacy Policy and Sign out. At
+  "Together since Mar 14 · Day 275"), then rows for Anniversary, a "Share my location" switch
+  (off = paused), Privacy Policy and Sign out. At
   the bottom, Disconnect and Delete account in thread red, each with one line saying what
   happens. From Brick and GoFundMe.
 - **Anniversary sheet (AS2).** The same picker as onboarding (wheel and live Day N), with Save.

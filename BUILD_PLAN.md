@@ -16,7 +16,8 @@ The "Always" permission is in, and every page has a chosen layout (`docs/design.
 Home is now our dates on a red thread, with the compass on its own tab.
 v1.0 builds for iPhone only.
 Every page is rebuilt in the new design (#142).
-**Next up: v1.0 step 6 — pause sharing (#197).**
+Pause sharing is in (#197).
+**Next up: v1.0 step 7 — the nudge (#198).**
 
 ---
 
@@ -105,12 +106,12 @@ Partner A's phone moves
 
 | Table | Columns | Purpose |
 |---|---|---|
-| `users` | `id`, `auth_provider`, `provider_subject`, `email`, `partner_id`, `display_name`, `anniversary`, `apns_token`, `apns_environment`, `apple_refresh_token` | Account, couple link, push routing, and the Apple token revoked on deletion |
+| `users` | `id`, `auth_provider`, `provider_subject`, `email`, `partner_id`, `display_name`, `anniversary`, `apns_token`, `apns_environment`, `apple_refresh_token`, `sharing_paused_at` | Account, couple link, push routing, the Apple token revoked on deletion, and when sharing was paused |
 | `pairing_codes` | `code`, `creator_id`, `expires_at` | Invite codes, valid 24 hours |
 | `location_states` | `user_id` (PK), `lat`, `lng`, `updated_at` | **Overwrites itself.** Only the current location — no history |
 
-Planned additions (exact columns decided when each step starts): pause-sharing
-state and the next meetup date (v1.0); diary entries, daily photos and image
+Planned additions (exact columns decided when each step starts): the next
+meetup date (v1.0); diary entries, daily photos and image
 storage outside PostgreSQL (after launch).
 
 ---
@@ -156,8 +157,9 @@ storage outside PostgreSQL (after launch).
    Anniversary sheets and the launch screen from `docs/design.md` (#206, #207, #208). The
    one-time "Welcome home" screen was dropped: Connected and Home's thread already give that
    moment.
-6. **Pause sharing.** Stop sending your location without disconnecting; your partner sees
-   "paused" instead of a stale distance.
+6. ✅ **Pause sharing (#197).** Stop sending your location without disconnecting; your partner sees
+   "paused" instead of a stale distance. Pausing deletes the stored location (#210); the
+   switch is on Compass and in the Account sheet.
 7. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,
    the first in the project. Needs the notification permission, an APNs alert push, and a limit
    so it can't be spammed.
