@@ -20,9 +20,11 @@ struct NudgeButton: View {
     private enum SendResult { case sent, failed }
 
     var body: some View {
-        HStack(spacing: 10) {
-            if let result {
-                Text(result == .sent ? "Sent ♡" : "Couldn’t send")
+        HStack(spacing: 12) {
+            if combo > 1 {
+                comboStamp
+            } else if let result {
+                Text(result == .sent ? "Sent to \(partnerName) ♡" : "Couldn’t send")
                     .font(Theme.captionFont.weight(.semibold))
                     .foregroundColor(result == .sent ? Theme.accent : Theme.textSecondary)
                     .padding(.horizontal, 12)
@@ -52,24 +54,30 @@ struct NudgeButton: View {
                     SpringKeyframe(0.86, duration: 0.08)
                     SpringKeyframe(1.0, spring: .bouncy)
                 }
-                .overlay(alignment: .topTrailing) {
-                    if combo > 1 {
-                        Text("×\(combo)")
-                            .font(Theme.captionFont.weight(.bold))
-                            .foregroundColor(Theme.accent)
-                            .contentTransition(.numericText(value: Double(combo)))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Theme.cardBackground, in: Capsule())
-                            .overlay(Capsule().stroke(Theme.accent, lineWidth: 1))
-                            .offset(x: 10, y: -8)
-                    }
-                }
                 .accessibilityLabel("Thinking of you")
-                .accessibilityHint("Sends \(appState.partnerName ?? "your partner") a heart")
+                .accessibilityHint("Sends \(partnerName) a heart")
             }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: allTaps)
+    }
+
+    private var partnerName: String { appState.partnerName ?? "your partner" }
+
+    // Grows with the combo, and pops on every tap.
+    private var comboStamp: some View {
+        Text("×\(combo)")
+            .font(.system(size: min(22 + CGFloat(combo) * 0.6, 44), weight: .heavy, design: .rounded))
+            .foregroundColor(Theme.accent)
+            .contentTransition(.numericText(value: Double(combo)))
+            .rotationEffect(.degrees(-8))
+            .keyframeAnimator(initialValue: 1.0, trigger: reduceMotion ? 0 : allTaps) { content, scale in
+                content.scaleEffect(scale)
+            } keyframes: { _ in
+                SpringKeyframe(1.3, duration: 0.07)
+                SpringKeyframe(1.0, spring: .bouncy)
+            }
+            .accessibilityLabel("\(combo) hearts")
+            .transition(.scale.combined(with: .opacity))
     }
 
     private func tap() {

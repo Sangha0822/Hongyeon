@@ -113,26 +113,53 @@ struct HomeView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
     }
 
-    // Nudges only show up if this phone allows notifications, so ask before the first one arrives.
+    // Nudges only show up if this phone allows notifications, so ask before the first one arrives,
+    // with a paper copy of what one looks like.
     private var notificationsNote: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "heart")
-                .foregroundColor(Theme.accent)
-                .accessibilityHidden(true)
+        let partner = appState.partnerName ?? "Your partner"
+        return VStack(alignment: .leading, spacing: 12) {
             Text("Get a heart when \(appState.partnerName ?? "your partner") thinks of you")
-                .font(Theme.captionFont)
+                .font(Theme.captionFont.weight(.semibold))
                 .foregroundColor(Theme.textPrimary)
-            Spacer(minLength: 4)
-            Button("Turn on") {
-                Task { await notifications.request() }
+
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "heart.fill")
+                    .font(.caption)
+                    .foregroundColor(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("HONGYEON")
+                            .font(.caption2.weight(.semibold))
+                            .tracking(1)
+                        Spacer()
+                        Text("now")
+                            .font(.caption2)
+                    }
+                    .foregroundColor(Theme.textSecondary)
+                    Text("\(partner) sent you 12 hearts ♡")
+                        .font(Theme.captionFont)
+                        .foregroundColor(Theme.textPrimary)
+                }
             }
-            .font(Theme.captionFont.weight(.semibold))
-            .foregroundColor(Theme.accent)
-            .frame(minHeight: 44)
+            .padding(10)
+            .background(Theme.background, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Example notification: \(partner) sent you 12 hearts")
+
+            HStack {
+                Spacer()
+                Button("Turn on") {
+                    Task { await notifications.request() }
+                }
+                .buttonStyle(PillButtonStyle())
+            }
         }
-        .padding(.horizontal, 14)
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+        .padding(14)
+        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line, lineWidth: 1))
     }
 
     private var namesText: String {

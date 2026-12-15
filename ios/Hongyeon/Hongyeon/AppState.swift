@@ -21,6 +21,13 @@ enum AccountStatus {
 // can be recognised as the partner disconnecting, even across app launches.
 let wasPairedKey = "wasPaired"
 
+// A nudge from my partner, read from the notification's "nudge" data.
+struct IncomingNudge: Equatable {
+    let id = UUID() // two nudges with the same count still count as new
+    let count: Int
+    let from: String
+}
+
 @MainActor
 class AppState: ObservableObject {
     static let shared = AppState()
@@ -32,6 +39,7 @@ class AppState: ObservableObject {
     @Published var partnerName: String?
     @Published var anniversary: String? // the couple's "yyyy-MM-dd", or nil if not set
     @Published var sharingPaused = false // I've paused sharing my location
+    @Published var incomingNudge: IncomingNudge? // plays the heart shower once, then cleared
 
     func refresh() async {
         guard let token = SessionStore.load() else {

@@ -38,9 +38,25 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         }
     }
 
-    // iOS hides notifications while the app is open unless asked; a nudge should still show.
+    // iOS hides notifications while the app is open unless asked; a nudge should still show,
+    // along with the heart shower.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        await playHeartShower(notification.request.content.userInfo)
+        return [.banner, .list, .sound]
+    }
+
+    // Opened from the notification: the shower waits until Home is on screen.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        await playHeartShower(response.notification.request.content.userInfo)
+    }
+
+    private nonisolated func playHeartShower(_ userInfo: [AnyHashable: Any]) async {
+        guard let nudge = userInfo["nudge"] as? [String: Any],
+              let count = nudge["count"] as? Int,
+              let from = nudge["from"] as? String else { return }
+        await MainActor.run {
+            AppState.shared.incomingNudge = IncomingNudge(count: count, from: from)
+        }
     }
 
 }
