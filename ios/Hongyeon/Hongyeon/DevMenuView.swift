@@ -14,11 +14,19 @@ import CoreLocation
 struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
+    @AppStorage(nudgeStyleKey) private var nudgeStyle = "hearts"
 
     var body: some View {
         VStack(spacing: 20) {
             Button("Show the Connected page again") {
                 AppState.shared.justConnected = true
+            }
+
+            Picker("Nudge wording", selection: $nudgeStyle) {
+                Text("Alex sent you 12 hearts ♡").tag("hearts")
+                Text("Alex is thinking of you ♡ ×12").tag("thinking")
+                Text("12 ♡ from Alex").tag("short")
+                Text("Alex / Thinking of you ♡ ×12").tag("title")
             }
 
             Text("Location status: \(statusText)")

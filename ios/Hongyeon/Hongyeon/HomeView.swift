@@ -10,6 +10,7 @@ import SwiftUI
 struct HomeView: View {
     @ObservedObject private var appState = AppState.shared
     @ObservedObject private var locationManager = LocationManager.shared
+    @ObservedObject private var notifications = NotificationPermission.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAccountSheet = false
     @State private var showsAnniversarySheet = false
@@ -27,6 +28,10 @@ struct HomeView: View {
                         alwaysNote
                     }
 
+                    if notifications.status == .notDetermined {
+                        notificationsNote
+                    }
+
                     // Re-drawn every minute, so the count turns over at midnight.
                     TimelineView(.everyMinute) { context in
                         thread(today: context.date)
@@ -34,12 +39,20 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 32)
                 .padding(.top, 8)
-                .padding(.bottom, 32)
+                .padding(.bottom, 100) // room for the nudge button
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .refreshable {
                 await appState.refresh()
             }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            NudgeButton()
+                .padding(.trailing, 24)
+                .padding(.bottom, 16)
+        }
+        .task {
+            await notifications.refresh()
         }
         .sheet(isPresented: $showsAccountSheet) {
             AccountSheet()
@@ -90,6 +103,28 @@ struct HomeView: View {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)
                 }
+            }
+            .font(Theme.captionFont.weight(.semibold))
+            .foregroundColor(Theme.accent)
+            .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 14)
+        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+    }
+
+    // Nudges only show up if this phone allows notifications, so ask before the first one arrives.
+    private var notificationsNote: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "heart")
+                .foregroundColor(Theme.accent)
+                .accessibilityHidden(true)
+            Text("Get a heart when \(appState.partnerName ?? "your partner") thinks of you")
+                .font(Theme.captionFont)
+                .foregroundColor(Theme.textPrimary)
+            Spacer(minLength: 4)
+            Button("Turn on") {
+                Task { await notifications.request() }
             }
             .font(Theme.captionFont.weight(.semibold))
             .foregroundColor(Theme.accent)

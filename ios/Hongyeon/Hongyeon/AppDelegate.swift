@@ -6,10 +6,12 @@
 //
 
 import UIKit
+import UserNotifications
 
-class AppDelegate: NSObject, UIApplicationDelegate {
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UIApplication.shared.registerForRemoteNotifications()
+        UNUserNotificationCenter.current().delegate = self
         LocationManager.shared.startSignificantLocationChanges()
         return true
     }
@@ -34,6 +36,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             await fetchPartnerLocation(receivedAt: receivedAt)
             completionHandler(.newData)
         }
+    }
+
+    // iOS hides notifications while the app is open unless asked; a nudge should still show.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 
 }
