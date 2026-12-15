@@ -50,7 +50,8 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
-        lastLocation = location
+        lastLocation = location // still used on my own Compass while paused
+        guard !AppState.shared.sharingPaused else { return }
         Task {
             postStatus = await postLocation(location)
         }
@@ -85,6 +86,20 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
     func startSignificantLocationChanges() {
         manager.startMonitoringSignificantLocationChanges()
+    }
+
+    // Pausing stops background updates; resuming restarts them and sends a fresh location right
+    // away, so my partner's distance comes back with current data. Returns whether it worked.
+    func setPaused(_ paused: Bool) async -> Bool {
+        guard await setSharingPaused(paused) else { return false }
+        AppState.shared.sharingPaused = paused
+        if paused {
+            manager.stopMonitoringSignificantLocationChanges()
+        } else {
+            manager.startMonitoringSignificantLocationChanges()
+            manager.requestLocation()
+        }
+        return true
     }
     
 }

@@ -17,6 +17,7 @@ struct AccountSheet: View {
     @State private var isDisconnecting = false
     @State private var showsDisconnectError = false
     @State private var showsAnniversarySheet = false
+    @ObservedObject private var locationManager = LocationManager.shared
 
     var body: some View {
         ZStack {
@@ -43,6 +44,22 @@ struct AccountSheet: View {
                         } label: {
                             row(icon: "calendar", title: "Anniversary", value: anniversaryText)
                         }
+                        Divider().overlay(Theme.line)
+                        HStack(spacing: 12) {
+                            Image(systemName: "location")
+                                .foregroundColor(Theme.textSecondary)
+                                .frame(width: 22)
+                                .accessibilityHidden(true)
+                            Toggle("Share my location", isOn: Binding(
+                                get: { !appState.sharingPaused },
+                                set: { sharing in Task { _ = await locationManager.setPaused(!sharing) } }
+                            ))
+                            .font(Theme.bodyFont)
+                            .foregroundColor(Theme.textPrimary)
+                            .tint(Theme.accent)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 50)
                         Divider().overlay(Theme.line)
                         Link(destination: privacyPolicyURL) {
                             row(icon: "lock", title: "Privacy Policy", value: nil)

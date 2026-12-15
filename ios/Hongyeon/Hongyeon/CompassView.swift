@@ -32,6 +32,10 @@ struct CompassView: View {
     @State private var partnerStatus: PartnerLocationStatus? = nil
     @State private var displayedBearing: Double = 0
     @State private var isChecking = true
+    @State private var partnerPaused = false
+    @State private var partnerPausedSince: Date?
+    @State private var isTogglingPause = false
+    @State private var pauseFailed = false
 
     var body: some View {
         ZStack {
@@ -51,6 +55,8 @@ struct CompassView: View {
                         TimelineView(.everyMinute) { context in
                             compass(now: context.date)
                         }
+
+                        pauseControl
                     }
 
                     if locationManager.keptWhileUsing {
@@ -94,7 +100,12 @@ struct CompassView: View {
                 .accessibilityLabel(bearingDegrees.map { "Direction to \(partnerName): \(Int($0.rounded())) degrees from north" }
                                     ?? "Direction to \(partnerName) not known yet")
 
-            if let distanceText {
+            if partnerPaused {
+                Text("\(partnerName) paused sharing")
+                    .font(Theme.taglineFont)
+                    .foregroundColor(Theme.textPrimary)
+                    .multilineTextAlignment(.center)
+            } else if let distanceText {
                 Text(distanceText)
                     .font(Theme.bigNumberFont)
                     .foregroundColor(Theme.textPrimary)
@@ -141,6 +152,9 @@ struct CompassView: View {
     }
 
     private func freshnessText(now: Date) -> String {
+        if partnerPaused {
+            return partnerPausedSince.map { "Paused since \($0.formatted(date: .omitted, time: .shortened))" } ?? "Paused"
+        }
         guard let updatedAt = partnerStatus?.updatedAt else {
             return isChecking ? "Checking…" : "No location from \(partnerName) yet"
         }
@@ -226,11 +240,73 @@ struct CompassView: View {
 
     private func refreshPartnerStatus() async {
         locationManager.requestLocation()
-        // A failed request (no signal, cold server) keeps the last location on screen.
-        if let status = await fetchPartnerLocationStatus() {
+        // A failed request (no signal, cold server) keeps what's on screen.
+        switch await fetchPartnerLocationStatus() {
+        case .shared(let status)?:
             partnerStatus = status
+            partnerPaused = false
+        case .paused(let since)?:
+            partnerStatus = nil // never show an old distance for someone who paused
+            partnerPaused = true
+            partnerPausedSince = since
+        case .notSharedYet?:
+            partnerStatus = nil
+            partnerPaused = false
+        case nil:
+            break
         }
         isChecking = false
+    }
+
+    // My own pause: a quiet button while sharing, a card with Resume while paused.
+    @ViewBuilder
+    private var pauseControl: some View {
+        if appState.sharingPaused {
+            VStack(spacing: 8) {
+                Text("You’ve paused sharing")
+                    .font(Theme.captionFont.weight(.semibold))
+                    .foregroundColor(Theme.textPrimary)
+                Text("\(partnerName) can’t see your distance until you resume.")
+                    .font(Theme.captionFont)
+                    .foregroundColor(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                Button(isTogglingPause ? "Resuming…" : "Resume sharing") {
+                    setPaused(false)
+                }
+                .buttonStyle(PillButtonStyle())
+                .disabled(isTogglingPause)
+                .padding(.top, 4)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line, lineWidth: 1))
+        } else {
+            Button {
+                setPaused(true)
+            } label: {
+                Label(isTogglingPause ? "Pausing…" : "Pause sharing", systemImage: "pause.circle")
+            }
+            .font(Theme.captionFont.weight(.semibold))
+            .foregroundColor(Theme.textSecondary)
+            .frame(minHeight: 44)
+            .disabled(isTogglingPause)
+        }
+
+        if pauseFailed {
+            Text("Couldn’t update. Check your connection and try again.")
+                .font(Theme.captionFont)
+                .foregroundColor(Theme.accent)
+        }
+    }
+
+    private func setPaused(_ paused: Bool) {
+        isTogglingPause = true
+        pauseFailed = false
+        Task {
+            pauseFailed = !(await locationManager.setPaused(paused))
+            isTogglingPause = false
+        }
     }
 
     private var distanceText: String? {
