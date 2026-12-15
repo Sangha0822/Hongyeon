@@ -33,13 +33,25 @@ async def send_silent_push(user_id: uuid.UUID, device_token: str | None, environ
     Best-effort: a failed push is logged and never raised, so it can't turn the
     request that triggered it into an error. The app also refreshes on its own when opened.
     """
+    await _send(user_id, device_token, environment, {"aps": {"content-available": 1}}, PushType.BACKGROUND)
+
+
+async def send_alert_push(user_id: uuid.UUID, device_token: str | None, environment: str | None, alert: dict, data: dict) -> None:
+    """Shows a notification on the user's phone, even when the app is closed. Best-effort, like
+    the silent push. thread-id groups repeated ones into one stack on the Lock Screen; data rides
+    along outside "aps" for the app to read."""
+    message = {"aps": {"alert": alert, "sound": "default", "thread-id": "nudge"}, **data}
+    await _send(user_id, device_token, environment, message, PushType.ALERT)
+
+
+async def _send(user_id: uuid.UUID, device_token: str | None, environment: str | None, message: dict, push_type: PushType) -> None:
     if not device_token:
         return
 
     push_request = NotificationRequest(
         device_token=device_token,
-        message={"aps": {"content-available": 1}},
-        push_type=PushType.BACKGROUND,
+        message=message,
+        push_type=push_type,
     )
     try:
         response = await get_apns_client(environment).send_notification(push_request)

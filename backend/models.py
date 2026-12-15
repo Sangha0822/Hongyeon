@@ -37,6 +37,8 @@ class User(Base):
     # When this person paused sharing their location, or None while sharing. While paused their
     # location row is deleted and new locations are ignored.
     sharing_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When this person last nudged their partner; only the latest, used for the gap between pushes.
+    last_nudge_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 class PairingCode(Base):
     __tablename__ = "pairing_codes"
