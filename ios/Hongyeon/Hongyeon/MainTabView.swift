@@ -6,22 +6,29 @@
 import SwiftUI
 
 // Once paired: Home for the two of you, Compass for distance and direction.
+private enum MainTab {
+    case home, compass
+}
+
 struct MainTabView: View {
     @ObservedObject private var appState = AppState.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var selectedTab = MainTab.home
 
     var body: some View {
-        TabView {
-            Tab("Home", systemImage: "heart") {
+        TabView(selection: $selectedTab) {
+            Tab("Home", systemImage: "heart", value: MainTab.home) {
                 HomeView()
             }
-            Tab("Compass", systemImage: "location.north.circle") {
+            // Hearts that arrive on another tab wait for Home; the badge says how many.
+            .badge(selectedTab == .home ? 0 : appState.incomingNudge?.count ?? 0)
+            Tab("Compass", systemImage: "location.north.circle", value: MainTab.compass) {
                 CompassView()
             }
         }
         .tint(Theme.accent)
         .overlay {
-            if let nudge = appState.incomingNudge {
+            if selectedTab == .home, let nudge = appState.incomingNudge {
                 HeartShower(nudge: nudge) {
                     appState.incomingNudge = nil
                 }
