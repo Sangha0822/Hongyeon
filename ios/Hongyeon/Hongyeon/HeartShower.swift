@@ -7,7 +7,7 @@ import SwiftUI
 
 // Card candidates for the shower, switched in the dev menu while I compare them (#198).
 enum HeartShowerCard: String, CaseIterable {
-    case classic, stamp, thread, note, jar
+    case classic, stamp, thread, note, jar, charms
 }
 
 let heartShowerCardKey = "heartShowerCard"
@@ -39,8 +39,8 @@ struct HeartShower: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .task {
-            // The jar's own hearts fly into it instead.
-            if !reduceMotion && card != .jar {
+            // The jar and the charms have their own hearts that fly into place.
+            if !reduceMotion && card != .jar && card != .charms {
                 // More taps, more hearts, up to a screenful.
                 hearts = (0..<min(8 + nudge.count, 36)).map { _ in ShowerHeart() }
             }
@@ -48,7 +48,7 @@ struct HeartShower: View {
                 cardShown = true
             }
             // The thread heart draws itself first, and the jar fills up first.
-            try? await Task.sleep(for: .seconds(card == .jar ? 3.8 : card == .thread ? 3.2 : 2.6))
+            try? await Task.sleep(for: .seconds(card == .jar || card == .charms ? 3.8 : card == .thread ? 3.2 : 2.6))
             withAnimation(.easeOut(duration: 0.5)) { cardShown = false }
             try? await Task.sleep(for: .seconds(0.9))
             // Replaced by a newer nudge: that one clears itself when it's done.
@@ -78,6 +78,9 @@ struct HeartShower: View {
                 .opacity(cardShown ? 1 : 0)
         case .jar:
             JarCard(nudge: nudge, screenHeight: screenHeight)
+                .opacity(cardShown ? 1 : 0)
+        case .charms:
+            CharmsCard(nudge: nudge, screenHeight: screenHeight)
                 .opacity(cardShown ? 1 : 0)
         }
     }
@@ -383,6 +386,120 @@ private struct JarCard: View {
     }
 }
 
+// The red thread draws itself across, then the hearts fly up and hang on it like charms on a
+// bracelet, swinging as they land.
+private struct CharmsCard: View {
+    let nudge: IncomingNudge
+    let screenHeight: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drawn: CGFloat = 0
+    @State private var flying: [JarFlyer] = []
+    @State private var hung: [Int] = []
+
+    private let size = CGSize(width: 300, height: 90)
+    // A long combo still hangs at most 12, each worth its share of the count.
+    private var charmCount: Int { min(nudge.count, 12) }
+    private var countSoFar: Int {
+        Int((Double(nudge.count) * Double(hung.count) / Double(charmCount)).rounded())
+    }
+
+    // Where charm `index` hangs on the thread, measured from the card's centre.
+    private func spot(_ index: Int) -> CGPoint {
+        let x = size.width * CGFloat(index + 1) / CGFloat(charmCount + 1)
+        return CGPoint(x: x - size.width / 2, y: WavyThread.y(at: x, in: size) - size.height / 2)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if nudge.count > 1 {
+                Text("×\(countSoFar)")
+                    .font(Theme.bigNumberFont)
+                    .foregroundColor(Theme.textPrimary)
+                    .contentTransition(.numericText(value: Double(countSoFar)))
+                    .animation(.snappy, value: countSoFar)
+            }
+
+            ZStack {
+                WavyThread()
+                    .trim(from: 0, to: drawn)
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                ForEach(hung, id: \.self) { index in
+                    Charm()
+                        .offset(x: spot(index).x, y: spot(index).y + 14)
+                }
+                ForEach(flying) { flyer in
+                    FlyingHeart(startX: flyer.startX, startY: screenHeight * 0.6,
+                                end: CGPoint(x: spot(flyer.id).x, y: spot(flyer.id).y + 20))
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .padding(.bottom, 24)
+
+            Text("from \(nudge.from)")
+                .font(Theme.nameEntryFont)
+                .foregroundColor(Theme.accent)
+        }
+        .task {
+            if reduceMotion {
+                drawn = 1
+                hung = Array(0..<charmCount)
+                return
+            }
+            withAnimation(.easeInOut(duration: 0.7)) { drawn = 1 }
+            // Left to right, so the bracelet fills along the thread.
+            for index in 0..<charmCount {
+                let flyer = JarFlyer(id: index, startX: .random(in: -150...150))
+                Task {
+                    try? await Task.sleep(for: .seconds(0.5 + 1.4 * Double(index) / Double(charmCount)))
+                    flying.append(flyer)
+                    try? await Task.sleep(for: .seconds(0.7))
+                    flying.removeAll { $0.id == flyer.id }
+                    hung.append(index)
+                }
+            }
+        }
+    }
+}
+
+// A small heart on a short string, swinging from the thread after it lands.
+private struct Charm: View {
+    @State private var settled = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Theme.accent)
+                .frame(width: 1.2, height: 10)
+            Image(systemName: "heart.fill")
+                .font(.system(size: 18))
+                .foregroundColor(Theme.accent)
+        }
+        .rotationEffect(.degrees(settled ? 0 : 28), anchor: .top)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.3)) { settled = true }
+        }
+    }
+}
+
+// A gentle two-wave thread across the card.
+private struct WavyThread: Shape {
+    static func y(at x: CGFloat, in size: CGSize) -> CGFloat {
+        size.height / 2 + size.height * 0.28 * sin(x / size.width * 4 * .pi)
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY + Self.y(at: 0, in: rect.size)))
+        for step in 1...60 {
+            let x = rect.width * CGFloat(step) / 60
+            path.addLine(to: CGPoint(x: rect.minX + x, y: rect.minY + Self.y(at: x, in: rect.size)))
+        }
+        return path
+    }
+}
+
 private struct JarFlyer: Identifiable {
     let id: Int
     let startX: CGFloat
@@ -391,6 +508,7 @@ private struct JarFlyer: Identifiable {
 private struct FlyingHeart: View {
     let startX: CGFloat
     let startY: CGFloat
+    var end = CGPoint(x: 0, y: 10) // where it lands, from the card's centre
     @State private var flown = false
 
     var body: some View {
@@ -398,7 +516,7 @@ private struct FlyingHeart: View {
             .font(.system(size: 26))
             .foregroundColor(Theme.accent)
             .scaleEffect(flown ? 0.5 : 1)
-            .offset(x: flown ? 0 : startX, y: flown ? 10 : startY)
+            .offset(x: flown ? end.x : startX, y: flown ? end.y : startY)
             .accessibilityHidden(true)
             .onAppear {
                 withAnimation(.easeIn(duration: 0.7)) { flown = true }

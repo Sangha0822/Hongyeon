@@ -29,6 +29,7 @@ struct DevMenuView: View {
                 Text("Thread heart").tag(HeartShowerCard.thread)
                 Text("Taped note").tag(HeartShowerCard.note)
                 Text("Heart jar").tag(HeartShowerCard.jar)
+                Text("Thread charms").tag(HeartShowerCard.charms)
             }
 
             // Plays it as if my partner had just sent 7, once this menu has closed.
