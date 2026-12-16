@@ -14,22 +14,12 @@ import CoreLocation
 struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
-    @AppStorage(heartShowerCardKey) private var showerCard: HeartShowerCard = .classic
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 20) {
             Button("Show the Connected page again") {
                 AppState.shared.justConnected = true
-            }
-
-            Picker("Heart shower card", selection: $showerCard) {
-                Text("Classic").tag(HeartShowerCard.classic)
-                Text("Postage stamp").tag(HeartShowerCard.stamp)
-                Text("Thread heart").tag(HeartShowerCard.thread)
-                Text("Taped note").tag(HeartShowerCard.note)
-                Text("Heart jar").tag(HeartShowerCard.jar)
-                Text("Thread charms").tag(HeartShowerCard.charms)
             }
 
             // Plays it as if my partner had just sent 7, once this menu has closed.
