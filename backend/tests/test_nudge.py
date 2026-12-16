@@ -48,15 +48,6 @@ async def test_a_combo_becomes_one_push_with_the_count(client, make_user, apns):
     assert apns.requests[0].message["aps"]["alert"] == {"body": "Alex sent you 12 hearts ♡"}
 
 
-async def test_the_push_carries_the_count_and_name_for_the_heart_shower(client, make_user, apns):
-    alex, _ = await couple(make_user)
-
-    await nudge(client, alex, count=12)
-
-    assert apns.requests[0].message["nudge"] == {"count": 12, "from": "Alex"}
-
-
-
 async def test_a_huge_combo_is_fine(client, make_user, apns):
     alex, _ = await couple(make_user)
 
@@ -164,4 +155,72 @@ async def test_bad_requests_are_rejected(client, make_user, apns, body):
 
 async def test_nudging_needs_a_signed_in_user(client):
     response = await client.post("/nudge", json={"count": 1})
+    assert response.status_code in (401, 403)
+
+
+async def let_alex_nudge_again(alex):
+    """Moves Alex's last nudge back past the gap, as if a few seconds had passed."""
+    async with async_session() as session:
+        user = await session.get(User, alex.id)
+        user.last_nudge_at = datetime.now(timezone.utc) - timedelta(seconds=3)
+        await session.commit()
+
+
+async def claim(client, user):
+    return await client.post("/nudge/claim", headers=auth(user))
+
+
+async def test_hearts_add_up_until_my_partner_opens_the_app(client, make_user, apns):
+    alex, mina = await couple(make_user)
+    for count in (2, 6, 10):
+        await nudge(client, alex, count=count)
+        await let_alex_nudge_again(alex)
+
+    response = await claim(client, mina)
+
+    assert response.status_code == 200
+    assert response.json() == {"count": 18, "from": "Alex"}
+
+
+async def test_claimed_hearts_are_not_shown_twice(client, make_user, apns):
+    alex, mina = await couple(make_user)
+    await nudge(client, alex, count=7)
+    await claim(client, mina)
+
+    response = await claim(client, mina)
+
+    assert response.json()["count"] == 0
+
+
+async def test_hearts_after_a_claim_start_a_new_total(client, make_user, apns):
+    alex, mina = await couple(make_user)
+    await nudge(client, alex, count=7)
+    await claim(client, mina)
+    await let_alex_nudge_again(alex)
+    await nudge(client, alex, count=3)
+
+    assert (await claim(client, mina)).json()["count"] == 3
+
+
+async def test_a_refused_nudge_adds_nothing(client, make_user, apns):
+    alex, mina = await couple(make_user)
+    await nudge(client, alex, count=2)
+    await nudge(client, alex, count=50)  # inside the gap: 429
+
+    assert (await claim(client, mina)).json()["count"] == 2
+
+
+async def test_claiming_after_a_disconnect_clears_old_hearts(client, make_user, apns):
+    alex, mina = await couple(make_user)
+    await nudge(client, alex, count=4)
+    await client.post("/pairing/unpair", headers=auth(alex))
+
+    response = await claim(client, mina)
+
+    assert response.json() == {"count": 0, "from": None}
+    assert (await claim(client, mina)).json()["count"] == 0
+
+
+async def test_claiming_needs_a_signed_in_user(client):
+    response = await client.post("/nudge/claim")
     assert response.status_code in (401, 403)

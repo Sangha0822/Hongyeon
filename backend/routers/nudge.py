@@ -47,12 +47,32 @@ async def send_nudge(request: NudgeRequest, current_user: User = Depends(get_cur
         )
         if claimed.scalar_one_or_none() is None:
             raise HTTPException(status_code=429, detail="Too soon", headers={"Retry-After": str(int(NUDGE_GAP.total_seconds()))})
+        # Added inside the database, so two additions at once can't overwrite each other.
+        await session.execute(
+            update(User).where(User.id == partner.id).values(unseen_hearts=User.unseen_hearts + request.count)
+        )
         await session.commit()
 
     name = user.display_name or "Your partner"
     one_tap, combo = random.choice(NUDGE_LINES)
     alert = {"body": (combo if request.count > 1 else one_tap).format(name=name, count=request.count)}
-    # The app reads this to play the heart shower when my partner opens it.
-    data = {"nudge": {"count": request.count, "from": name}}
-    await send_alert_push(partner.id, partner.apns_token, partner.apns_environment, alert, data)
+    await send_alert_push(partner.id, partner.apns_token, partner.apns_environment, alert)
     return {"status": "sent"}
+
+
+@router.post("/nudge/claim")
+async def claim_hearts(current_user: User = Depends(get_current_user)):
+    """Hands over the hearts my partner sent since I last looked, and resets them, so the app
+    shows them once as one heart jar."""
+    async with async_session() as session:
+        # Locks my row until the commit: a second claim at the same moment waits, then reads 0.
+        user = await session.get(User, current_user.id, with_for_update=True)
+        count = user.unseen_hearts
+        user.unseen_hearts = 0
+        partner = await session.get(User, user.partner_id) if user.partner_id else None
+        await session.commit()
+
+    if partner is None:
+        # Hearts from before a disconnect are cleared, not shown.
+        return {"count": 0, "from": None}
+    return {"count": count, "from": partner.display_name or "Your partner"}

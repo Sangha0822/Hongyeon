@@ -36,11 +36,10 @@ async def send_silent_push(user_id: uuid.UUID, device_token: str | None, environ
     await _send(user_id, device_token, environment, {"aps": {"content-available": 1}}, PushType.BACKGROUND)
 
 
-async def send_alert_push(user_id: uuid.UUID, device_token: str | None, environment: str | None, alert: dict, data: dict) -> None:
+async def send_alert_push(user_id: uuid.UUID, device_token: str | None, environment: str | None, alert: dict) -> None:
     """Shows a notification on the user's phone, even when the app is closed. Best-effort, like
-    the silent push. thread-id groups repeated ones into one stack on the Lock Screen; data rides
-    along outside "aps" for the app to read."""
-    message = {"aps": {"alert": alert, "sound": "default", "thread-id": "nudge"}, **data}
+    the silent push. thread-id groups repeated ones into one stack on the Lock Screen."""
+    message = {"aps": {"alert": alert, "sound": "default", "thread-id": "nudge"}}
     await _send(user_id, device_token, environment, message, PushType.ALERT)
 
 
