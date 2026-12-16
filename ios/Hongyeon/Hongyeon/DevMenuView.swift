@@ -14,7 +14,8 @@ import CoreLocation
 struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
-    @AppStorage(nudgeStyleKey) private var nudgeStyle = "hearts"
+    @AppStorage(heartShowerCardKey) private var showerCard: HeartShowerCard = .classic
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 20) {
@@ -22,11 +23,21 @@ struct DevMenuView: View {
                 AppState.shared.justConnected = true
             }
 
-            Picker("Nudge wording", selection: $nudgeStyle) {
-                Text("Alex sent you 12 hearts ♡").tag("hearts")
-                Text("Alex is thinking of you ♡ ×12").tag("thinking")
-                Text("12 ♡ from Alex").tag("short")
-                Text("Alex / Thinking of you ♡ ×12").tag("title")
+            Picker("Heart shower card", selection: $showerCard) {
+                Text("Classic").tag(HeartShowerCard.classic)
+                Text("Postage stamp").tag(HeartShowerCard.stamp)
+                Text("Thread heart").tag(HeartShowerCard.thread)
+                Text("Taped note").tag(HeartShowerCard.note)
+            }
+            .pickerStyle(.segmented)
+
+            // Plays it as if my partner had just sent 7, once this menu has closed.
+            Button("Play heart shower") {
+                dismiss()
+                Task {
+                    try? await Task.sleep(for: .seconds(0.5))
+                    AppState.shared.incomingNudge = IncomingNudge(count: 7, from: AppState.shared.partnerName ?? "Alex")
+                }
             }
 
             Text("Location status: \(statusText)")

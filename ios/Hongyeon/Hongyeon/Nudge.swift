@@ -7,25 +7,17 @@ import Foundation
 import UserNotifications
 import Combine
 
-let nudgeStyleKey = "nudgeStyle" // dev menu: which wording the server uses
-
 // One request for a whole combo of taps; the server turns it into one notification for my partner.
 func sendNudge(count: Int) async -> Bool {
     guard let token = SessionStore.load() else { return false }
 
-    var body: [String: Any] = ["count": count]
-    #if DEBUG
-    if let style = UserDefaults.standard.string(forKey: nudgeStyleKey) {
-        body["style"] = style
-    }
-    #endif
 
     let url = URL(string: "https://hongyeon-api.onrender.com/nudge")!
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-    request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+    request.httpBody = try? JSONSerialization.data(withJSONObject: ["count": count])
 
     do {
         let (_, response) = try await URLSession.shared.data(for: request)
