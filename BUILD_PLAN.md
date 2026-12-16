@@ -16,8 +16,8 @@ The "Always" permission is in, and every page has a chosen layout (`docs/design.
 Home is now our dates on a red thread, with the compass on its own tab.
 v1.0 builds for iPhone only.
 Every page is rebuilt in the new design (#142).
-Pause sharing is in (#197).
-**Next up: v1.0 step 7 — the nudge (#198).**
+Pause sharing (#197) and the nudge (#198) are in.
+**Next up: v1.0 step 8 — the next meetup countdown (#199).**
 
 ---
 
@@ -106,7 +106,7 @@ Partner A's phone moves
 
 | Table | Columns | Purpose |
 |---|---|---|
-| `users` | `id`, `auth_provider`, `provider_subject`, `email`, `partner_id`, `display_name`, `anniversary`, `apns_token`, `apns_environment`, `apple_refresh_token`, `sharing_paused_at` | Account, couple link, push routing, the Apple token revoked on deletion, and when sharing was paused |
+| `users` | `id`, `auth_provider`, `provider_subject`, `email`, `partner_id`, `display_name`, `anniversary`, `apns_token`, `apns_environment`, `apple_refresh_token`, `sharing_paused_at`, `last_nudge_at`, `unseen_hearts` | Account, couple link, push routing, the Apple token revoked on deletion, when sharing was paused, and the nudge's gap and waiting hearts |
 | `pairing_codes` | `code`, `creator_id`, `expires_at` | Invite codes, valid 24 hours |
 | `location_states` | `user_id` (PK), `lat`, `lng`, `updated_at` | **Overwrites itself.** Only the current location — no history |
 
@@ -160,9 +160,9 @@ storage outside PostgreSQL (after launch).
 6. ✅ **Pause sharing (#197).** Stop sending your location without disconnecting; your partner sees
    "paused" instead of a stale distance. Pausing deletes the stored location (#210); the
    switch is on Compass and in the Account sheet.
-7. **Nudge — "thinking of you" (Phase 7).** One tap sends your partner a *visible* notification,
-   the first in the project. Needs the notification permission, an APNs alert push, and a limit
-   so it can't be spammed.
+7. ✅ **Nudge — "thinking of you" (#198).** Tap the heart on Home as often as you like; the combo
+   goes out as one visible notification with a random line (#212, #214). Hearts sent while your
+   partner is away add up into one heart jar when they open the app.
 8. **Next meetup countdown.** Either partner sets the date of the next meetup; both see it on
    Home's thread ("In 18 days · You meet").
 9. **iPhone home-screen widget.** Distance, updated-ago and a red-thread visual. Needs an App
@@ -216,7 +216,7 @@ shared calendar. Revisit only once v1.0 is live and stable.
 - **App Review can't pair alone** — see v1.0 step 11. First submissions are often rejected once;
   plan for a revision cycle.
 - **Silent push timing** — throttled by iOS; never the backbone of "live."
-- **Notification spam** — the nudge needs a sensible limit before it ships.
+- **Notification spam** — handled: a combo of taps is one push, and the server keeps 2 seconds between pushes (#198).
 - **New data, new promises** — every new data type needs the privacy update in Section 5.
 - **Free server sleeps** — the first request after 15 quiet minutes waits 30–60s until Render
   Starter (v1.0 step 11).
