@@ -35,6 +35,12 @@ struct MainTabView: View {
                 .id(nudge.id) // more hearts mid-jar keep the id, so they join it
             }
         }
+        // Leaving Home mid-jar counts as seen: nobody has to sit through it to dismiss it.
+        .onChange(of: selectedTab) { oldTab, _ in
+            if oldTab == .home {
+                appState.incomingNudge = nil
+            }
+        }
         // Opening the app any way (a notification, the icon) shows the hearts sent while away.
         .task {
             await claimHearts()
