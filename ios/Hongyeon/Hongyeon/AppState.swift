@@ -40,6 +40,20 @@ class AppState: ObservableObject {
     @Published var anniversary: String? // the couple's "yyyy-MM-dd", or nil if not set
     @Published var sharingPaused = false // I've paused sharing my location
     @Published var incomingNudge: IncomingNudge? // plays the heart jar once, then cleared
+    @Published var plans: [Plan] = []
+
+    // Only on this phone until the server side is built.
+    func savePlan(_ plan: Plan) {
+        if let index = plans.firstIndex(where: { $0.id == plan.id }) {
+            plans[index] = plan
+        } else {
+            plans.append(plan)
+        }
+    }
+
+    func deletePlan(_ plan: Plan) {
+        plans.removeAll { $0.id == plan.id }
+    }
 
     // Hearts arriving while a jar is still on screen fly into that same jar.
     func showHearts(_ count: Int, from: String) {

@@ -14,6 +14,9 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAccountSheet = false
     @State private var showsAnniversarySheet = false
+    @State private var addingPlan = false
+    @State private var editingPlan: Plan?
+    @State private var showsPastPlans = false
     @State private var unspooled = false // the thread draws once per launch, not on every tab switch
 
     var body: some View {
@@ -59,6 +62,15 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showsAnniversarySheet) {
             AnniversarySheet()
+        }
+        .sheet(isPresented: $addingPlan) {
+            PlanSheet(plan: nil)
+        }
+        .sheet(item: $editingPlan) { plan in
+            PlanSheet(plan: plan)
+        }
+        .sheet(isPresented: $showsPastPlans) {
+            PastPlansSheet()
         }
         .onAppear {
             // Launch already re-reads the account; coming back from another tab picks up a date
@@ -172,17 +184,33 @@ struct HomeView: View {
 
     @ViewBuilder
     private func thread(today: Date) -> some View {
-        if let anniversary = appState.anniversary, let day = dayNumber(since: anniversary, today: today) {
-            let entries = upcomingThreadEntries(anniversary: anniversary, today: today)
+        let day = appState.anniversary.flatMap { dayNumber(since: $0, today: today) }
+        let entries = threadEntries(anniversary: appState.anniversary, plans: appState.plans, today: today)
+
+        VStack(alignment: .leading, spacing: 32) {
+            if let meetup = nextMeetup(in: appState.plans, today: today) {
+                meetupHero(meetup, today: today)
+            }
+
+            if day == nil {
+                addDatePrompt
+            }
 
             VStack(alignment: .leading, spacing: 36) {
-                todayStop(day: day)
-                    .modifier(ThreadStop(index: 0, isToday: true, shown: unspooled, reduceMotion: reduceMotion))
+                if let day {
+                    todayStop(day: day)
+                        .modifier(ThreadStop(index: 0, isToday: true, isMeetup: false, shown: unspooled, reduceMotion: reduceMotion))
+                }
 
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                    upcomingStop(entry)
-                        .modifier(ThreadStop(index: index + 1, isToday: false, shown: unspooled, reduceMotion: reduceMotion))
+                    upcomingStop(entry, today: today)
+                        .modifier(ThreadStop(index: index + 1, isToday: false, isMeetup: entry.plan?.isMeetup == true,
+                                             shown: unspooled, reduceMotion: reduceMotion))
                 }
+
+                planLinks(today: today)
+                    .opacity(unspooled ? 1 : 0)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.5).delay(0.2 + Double(entries.count + 1) * 0.35), value: unspooled)
             }
             .padding(.leading, 30)
             .padding(.bottom, 24)
@@ -195,9 +223,59 @@ struct HomeView: View {
                     .animation(reduceMotion ? nil : .easeInOut(duration: 1.4), value: unspooled)
                     .accessibilityHidden(true)
             }
-        } else {
-            addDatePrompt
         }
+    }
+
+    // The next time we meet, counted down in big type, from Polarsteps and Qantas.
+    private func meetupHero(_ plan: Plan, today: Date) -> some View {
+        let (big, line): (String, String) = switch planTiming(plan, today: today) {
+        case .upcoming(let days)? where days == 1: ("Tomorrow", "we meet")
+        case .upcoming(let days)?: ("\(days)", "days until we meet")
+        case .ongoing(let day, let length)?: ("Day \(day)", "of \(length) together ♡")
+        default: ("Today", "we meet ♡")
+        }
+
+        return Button {
+            editingPlan = plan
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(big)
+                        .font(Theme.bigNumberFont)
+                        .foregroundColor(Theme.textPrimary)
+                    Text(line)
+                        .font(Theme.handwrittenFont)
+                        .foregroundColor(Theme.accent)
+                    Text("\(plan.title) · \(planDateText(plan))")
+                        .font(Theme.captionFont)
+                        .foregroundColor(Theme.textSecondary)
+                        .padding(.top, 6)
+                }
+                Spacer(minLength: 0)
+                ThreadHeartArt(drawsIn: false)
+                    .frame(width: 84)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Edit this plan")
+    }
+
+    private func planLinks(today: Date) -> some View {
+        HStack(spacing: 24) {
+            Button("+ Add a plan") { addingPlan = true }
+            if !pastPlans(in: appState.plans, today: today).isEmpty {
+                Button("Past plans") { showsPastPlans = true }
+                    .foregroundColor(Theme.textSecondary)
+            }
+        }
+        .font(Theme.bodyFont.weight(.semibold))
+        .foregroundColor(Theme.accent)
+        .frame(minHeight: 44)
     }
 
     private func todayStop(day: Int) -> some View {
@@ -213,14 +291,44 @@ struct HomeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func upcomingStop(_ entry: ThreadEntry) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            eyebrow(label(for: entry))
-            Text(entry.title)
-                .font(Theme.taglineFont)
-                .foregroundColor(Theme.textPrimary)
+    @ViewBuilder
+    private func upcomingStop(_ entry: ThreadEntry, today: Date) -> some View {
+        if let plan = entry.plan {
+            Button {
+                editingPlan = plan
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    eyebrow(planLabel(plan, today: today))
+                    Text(entry.title)
+                        .font(Theme.taglineFont)
+                        .foregroundColor(Theme.textPrimary)
+                    Text(plan.isMeetup ? "\(planDateText(plan)) · we meet" : planDateText(plan))
+                        .font(Theme.captionFont)
+                        .foregroundColor(Theme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Edit this plan")
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                eyebrow(label(for: entry))
+                Text(entry.title)
+                    .font(Theme.taglineFont)
+                    .foregroundColor(Theme.textPrimary)
+            }
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private func planLabel(_ plan: Plan, today: Date) -> String {
+        switch planTiming(plan, today: today) {
+        case .upcoming(let days)?: days == 1 ? "Tomorrow" : "In \(days) days"
+        case .ongoing?: "Now"
+        default: "Today"
+        }
     }
 
     private func label(for entry: ThreadEntry) -> String {
@@ -261,18 +369,28 @@ struct HomeView: View {
 private struct ThreadStop: ViewModifier {
     let index: Int
     let isToday: Bool
+    let isMeetup: Bool // a heart instead of a dot
     let shown: Bool
     let reduceMotion: Bool
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .topLeading) {
-                Circle()
-                    .fill(isToday ? Theme.accent : Theme.cardBackground)
-                    .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
-                    .frame(width: isToday ? 11 : 9, height: isToday ? 11 : 9)
-                    .offset(x: isToday ? -27.5 : -26.5, y: 4)
-                    .accessibilityHidden(true)
+                if isMeetup {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.accent)
+                        .background(Circle().fill(Theme.background).padding(-2))
+                        .offset(x: -28, y: 2)
+                        .accessibilityHidden(true)
+                } else {
+                    Circle()
+                        .fill(isToday ? Theme.accent : Theme.cardBackground)
+                        .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
+                        .frame(width: isToday ? 11 : 9, height: isToday ? 11 : 9)
+                        .offset(x: isToday ? -27.5 : -26.5, y: 4)
+                        .accessibilityHidden(true)
+                }
             }
             .opacity(shown ? 1 : 0)
             .offset(y: shown ? 0 : 6)

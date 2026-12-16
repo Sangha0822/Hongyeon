@@ -9,8 +9,9 @@ import Foundation
 struct ThreadEntry: Equatable {
     let date: Date
     let daysAway: Int
-    let title: String     // "Day 300", "One year"
+    let title: String     // "Day 300", "One year", or a plan's title
     let isYearly: Bool
+    var plan: Plan? = nil // set when this stop is one of our plans
 }
 
 // Milestones fall every 100 days. On Day 300 itself, the next one is Day 400.
@@ -63,7 +64,7 @@ func yearsTitle(_ years: Int) -> String {
 }
 
 // Same calendar as dayNumber, so every count on Home agrees.
-private func phoneCalendar() -> Calendar {
+func phoneCalendar() -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = .autoupdatingCurrent
     return calendar

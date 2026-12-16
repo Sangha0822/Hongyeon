@@ -233,3 +233,65 @@ struct KnotSceneTests {
     }
 }
 
+
+struct PlanTimingTests {
+    @Test func upcomingCountsWholeDays() {
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-02")) == .upcoming(daysAway: 18))
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-19")) == .upcoming(daysAway: 1))
+    }
+
+    @Test func firstDayIsToday() {
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-20")) == .today)
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-20")) == .today)
+    }
+
+    @Test func laterDaysOfAVisitAreOngoing() {
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-22")) == .ongoing(day: 3, of: 8))
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-27")) == .ongoing(day: 8, of: 8))
+    }
+
+    @Test func dayAfterTheEndIsPast() {
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-28")) == .past)
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-21")) == .past)
+    }
+
+    @Test func unreadableDateGivesNothing() {
+        #expect(planTiming(start: "soon", end: nil, today: noon("2026-12-02")) == nil)
+    }
+}
+
+struct PlanListTests {
+    private let today = noon("2026-12-02")
+    private let call = Plan(id: "1", title: "Movie night call", isMeetup: false, start: "2026-12-06", end: nil)
+    private let seoul = Plan(id: "2", title: "Seoul", isMeetup: true, start: "2026-12-20", end: "2026-12-27")
+    private let tokyo = Plan(id: "3", title: "Tokyo", isMeetup: true, start: "2027-02-10", end: "2027-02-14")
+    private let busan = Plan(id: "4", title: "Busan", isMeetup: true, start: "2026-11-01", end: "2026-11-03")
+
+    @Test func heroIsTheSoonestMeetupThatHasntEnded() {
+        #expect(nextMeetup(in: [tokyo, call, busan, seoul], today: today) == seoul)
+    }
+
+    @Test func aVisitInProgressStaysTheHero() {
+        #expect(nextMeetup(in: [tokyo, seoul], today: noon("2026-12-23")) == seoul)
+    }
+
+    @Test func noMeetupAheadMeansNoHero() {
+        #expect(nextMeetup(in: [call, busan], today: today) == nil)
+    }
+
+    @Test func pastPlansNewestFirst() {
+        let older = Plan(id: "5", title: "First video date", isMeetup: false, start: "2026-10-01", end: nil)
+        #expect(pastPlans(in: [older, seoul, busan], today: today) == [busan, older])
+    }
+
+    @Test func plansJoinTheThreadInDateOrder() {
+        // Dec 2, 2026 with a Mar 14, 2026 anniversary is Day 264: Day 300 is 36 days away.
+        let entries = threadEntries(anniversary: "2026-03-14", plans: [seoul, busan, call], today: today)
+        #expect(entries.map(\.title) == ["Movie night call", "Seoul", "Day 300", "One year"])
+    }
+
+    @Test func plansShowWithoutAnAnniversary() {
+        let entries = threadEntries(anniversary: nil, plans: [seoul, call], today: today)
+        #expect(entries.map(\.title) == ["Movie night call", "Seoul"])
+    }
+}

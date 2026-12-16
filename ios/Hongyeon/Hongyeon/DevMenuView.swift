@@ -22,6 +22,13 @@ struct DevMenuView: View {
                 AppState.shared.justConnected = true
             }
 
+            Button("Load sample plans") {
+                AppState.shared.plans = samplePlans()
+            }
+            Button("Clear plans") {
+                AppState.shared.plans = []
+            }
+
             // Plays it as if my partner had just sent 7, once this menu has closed.
             Button("Play heart shower") {
                 dismiss()
