@@ -28,8 +28,8 @@ struct DevMenuView: View {
                 Text("Postage stamp").tag(HeartShowerCard.stamp)
                 Text("Thread heart").tag(HeartShowerCard.thread)
                 Text("Taped note").tag(HeartShowerCard.note)
+                Text("Heart jar").tag(HeartShowerCard.jar)
             }
-            .pickerStyle(.segmented)
 
             // Plays it as if my partner had just sent 7, once this menu has closed.
             Button("Play heart shower") {

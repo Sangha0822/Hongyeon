@@ -7,7 +7,7 @@ import SwiftUI
 
 // Card candidates for the shower, switched in the dev menu while I compare them (#198).
 enum HeartShowerCard: String, CaseIterable {
-    case classic, stamp, thread, note
+    case classic, stamp, thread, note, jar
 }
 
 let heartShowerCardKey = "heartShowerCard"
@@ -26,27 +26,29 @@ struct HeartShower: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
+                cardView(screenHeight: geometry.size.height)
+                    .position(x: geometry.size.width / 2, y: geometry.size.height * 0.42)
+
+                // Above the card, so no card ever cuts a heart off.
                 ForEach(hearts) { heart in
                     RisingHeart(heart: heart, height: geometry.size.height)
                         .position(x: heart.x * geometry.size.width, y: geometry.size.height + 30)
                 }
-
-                cardView
-                    .position(x: geometry.size.width / 2, y: geometry.size.height * 0.42)
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .task {
-            if !reduceMotion {
+            // The jar's own hearts fly into it instead.
+            if !reduceMotion && card != .jar {
                 // More taps, more hearts, up to a screenful.
                 hearts = (0..<min(8 + nudge.count, 36)).map { _ in ShowerHeart() }
             }
             withAnimation(reduceMotion ? .easeIn(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.55)) {
                 cardShown = true
             }
-            // The thread heart needs time to draw itself first.
-            try? await Task.sleep(for: .seconds(card == .thread ? 3.2 : 2.6))
+            // The thread heart draws itself first, and the jar fills up first.
+            try? await Task.sleep(for: .seconds(card == .jar ? 3.8 : card == .thread ? 3.2 : 2.6))
             withAnimation(.easeOut(duration: 0.5)) { cardShown = false }
             try? await Task.sleep(for: .seconds(0.9))
             // Replaced by a newer nudge: that one clears itself when it's done.
@@ -59,7 +61,7 @@ struct HeartShower: View {
     }
 
     @ViewBuilder
-    private var cardView: some View {
+    private func cardView(screenHeight: CGFloat) -> some View {
         switch card {
         case .classic:
             ClassicCard(nudge: nudge)
@@ -73,6 +75,9 @@ struct HeartShower: View {
             NoteCard(nudge: nudge)
                 .offset(y: cardShown ? 0 : -60)
                 .rotationEffect(.degrees(cardShown ? -3 : -10))
+                .opacity(cardShown ? 1 : 0)
+        case .jar:
+            JarCard(nudge: nudge, screenHeight: screenHeight)
                 .opacity(cardShown ? 1 : 0)
         }
     }
@@ -245,8 +250,6 @@ private struct ThreadCard: View {
         }
         .padding(.vertical, 24)
         .padding(.horizontal, 30)
-        // A soft paper glow so the heart reads clearly over Home's text.
-        .background(Theme.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 40))
         .overlay(alignment: .topLeading) { Sparkle(delay: 1.0).offset(x: 20, y: 18) }
         .overlay(alignment: .topTrailing) { Sparkle(delay: 1.3).offset(x: -16, y: 40) }
         .overlay(alignment: .bottomTrailing) { Sparkle(delay: 1.6).offset(x: -40, y: -50) }
@@ -303,6 +306,124 @@ private struct NoteCard: View {
                 .rotationEffect(.degrees(-4))
                 .offset(y: -13)
         }
+    }
+}
+
+// A heart outline draws itself, then the hearts fly up into it one by one and it fills like a
+// jar, counting up as each one lands.
+private struct JarCard: View {
+    let nudge: IncomingNudge
+    let screenHeight: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var outline: CGFloat = 0
+    @State private var flying: [JarFlyer] = []
+    @State private var arrived = 0
+
+    // A long combo still flies at most 20, each worth its share of the count.
+    private var flyerCount: Int { min(nudge.count, 20) }
+    private var countSoFar: Int {
+        Int((Double(nudge.count) * Double(arrived) / Double(flyerCount)).rounded())
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ZStack {
+                Rectangle()
+                    .fill(Theme.accent.opacity(0.85))
+                    .frame(height: 150 * CGFloat(arrived) / CGFloat(flyerCount))
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .mask(HeartShape())
+                    .animation(.spring(response: 0.35, dampingFraction: 0.6), value: arrived)
+                HeartShape()
+                    .trim(from: 0, to: outline)
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                ForEach(flying) { flyer in
+                    FlyingHeart(startX: flyer.startX, startY: screenHeight * 0.6)
+                }
+            }
+            .frame(width: 170, height: 150)
+            .keyframeAnimator(initialValue: 1.0, trigger: arrived) { content, scale in
+                content.scaleEffect(scale)
+            } keyframes: { _ in
+                SpringKeyframe(1.06, duration: 0.08)
+                SpringKeyframe(1.0, spring: .bouncy)
+            }
+            .padding(.bottom, 8)
+
+            if nudge.count > 1 {
+                Text("×\(countSoFar)")
+                    .font(Theme.bigNumberFont)
+                    .foregroundColor(Theme.textPrimary)
+                    .contentTransition(.numericText(value: Double(countSoFar)))
+                    .animation(.snappy, value: countSoFar)
+            }
+            Text("from \(nudge.from)")
+                .font(Theme.nameEntryFont)
+                .foregroundColor(Theme.accent)
+        }
+        .task {
+            if reduceMotion {
+                outline = 1
+                arrived = flyerCount
+                return
+            }
+            withAnimation(.easeInOut(duration: 0.6)) { outline = 1 }
+            for index in 0..<flyerCount {
+                let flyer = JarFlyer(id: index, startX: .random(in: -150...150))
+                Task {
+                    try? await Task.sleep(for: .seconds(0.5 + 1.4 * Double(index) / Double(flyerCount)))
+                    flying.append(flyer)
+                    try? await Task.sleep(for: .seconds(0.7))
+                    flying.removeAll { $0.id == flyer.id }
+                    arrived += 1
+                }
+            }
+        }
+    }
+}
+
+private struct JarFlyer: Identifiable {
+    let id: Int
+    let startX: CGFloat
+}
+
+private struct FlyingHeart: View {
+    let startX: CGFloat
+    let startY: CGFloat
+    @State private var flown = false
+
+    var body: some View {
+        Image(systemName: "heart.fill")
+            .font(.system(size: 26))
+            .foregroundColor(Theme.accent)
+            .scaleEffect(flown ? 0.5 : 1)
+            .offset(x: flown ? 0 : startX, y: flown ? 10 : startY)
+            .accessibilityHidden(true)
+            .onAppear {
+                withAnimation(.easeIn(duration: 0.7)) { flown = true }
+            }
+    }
+}
+
+// A classic rounded heart, used as the jar.
+private struct HeartShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        let bottom = CGPoint(x: rect.midX, y: rect.maxY)
+        var path = Path()
+        path.move(to: bottom)
+        path.addCurve(to: CGPoint(x: rect.minX, y: rect.minY + h * 0.3),
+                      control1: CGPoint(x: rect.midX - w * 0.12, y: rect.minY + h * 0.86),
+                      control2: CGPoint(x: rect.minX, y: rect.minY + h * 0.58))
+        path.addArc(center: CGPoint(x: rect.minX + w / 4, y: rect.minY + h * 0.3), radius: w / 4,
+                    startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+        path.addArc(center: CGPoint(x: rect.minX + w * 3 / 4, y: rect.minY + h * 0.3), radius: w / 4,
+                    startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+        path.addCurve(to: bottom,
+                      control1: CGPoint(x: rect.maxX, y: rect.minY + h * 0.58),
+                      control2: CGPoint(x: rect.midX + w * 0.12, y: rect.minY + h * 0.86))
+        return path
     }
 }
 
