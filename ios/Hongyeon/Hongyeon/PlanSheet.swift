@@ -10,24 +10,36 @@ struct PlanSheet: View {
     let plan: Plan? // nil when adding
 
     @Environment(\.dismiss) private var dismiss
+    @State private var kind: PlanKind
     @State private var title: String
-    @State private var isMeetup: Bool
-    @State private var start: Date
-    @State private var hasEnd: Bool
-    @State private var end: Date
+    @State private var place: String
+    @State private var start: String
+    @State private var end: String?
+    @State private var isTentative: Bool
+    @State private var note: String
 
     init(plan: Plan?) {
         self.plan = plan
-        let start = plan.flatMap { anniversaryFormatter.date(from: $0.start) } ?? Date()
+        _kind = State(initialValue: plan?.kind ?? .meetup)
         _title = State(initialValue: plan?.title ?? "")
-        _isMeetup = State(initialValue: plan?.isMeetup ?? true)
-        _start = State(initialValue: start)
-        _hasEnd = State(initialValue: plan?.end != nil)
-        _end = State(initialValue: plan?.end.flatMap { anniversaryFormatter.date(from: $0) } ?? start)
+        _place = State(initialValue: plan?.place ?? "")
+        _start = State(initialValue: plan?.start ?? anniversaryFormatter.string(from: Date()))
+        _end = State(initialValue: plan?.end)
+        _isTentative = State(initialValue: plan?.isTentative ?? false)
+        _note = State(initialValue: plan?.note ?? "")
     }
 
-    private var trimmedTitle: String {
-        String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+    private func cleaned(_ text: String, max: Int) -> String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(max))
+    }
+
+    private var titleExample: String {
+        switch kind {
+        case .meetup: "e.g. Winter in Seoul"
+        case .call: "e.g. Movie night call"
+        case .specialDay: "e.g. Mina’s birthday"
+        case .other: "e.g. Send the letter"
+        }
     }
 
     var body: some View {
@@ -45,38 +57,32 @@ struct PlanSheet: View {
                         .font(Theme.displayFont)
                         .foregroundColor(Theme.textPrimary)
 
-                    HStack(spacing: 10) {
-                        kindPill("We meet ♡", selected: isMeetup) { isMeetup = true }
-                        kindPill("Something else", selected: !isMeetup) { isMeetup = false }
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        ForEach(PlanKind.allCases, id: \.self) { option in
+                            kindPill(option)
+                        }
                     }
 
-                    TextField(isMeetup ? "Where? e.g. Seoul" : "What? e.g. Movie night call", text: $title)
-                        .font(Theme.bodyFont)
-                        .padding(14)
-                        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+                    field("Name it, \(titleExample)", text: $title)
+                    field("Place (optional)", text: $place)
 
-                    DatePicker(hasEnd ? "First day" : "Day", selection: $start, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .tint(Theme.accent)
-                        .padding(8)
-                        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line, lineWidth: 1))
-                        .onChange(of: start) { _, newStart in
-                            if end < newStart { end = newStart }
-                        }
+                    Text(rangeSummary)
+                        .font(Theme.captionFont.weight(.semibold))
+                        .foregroundColor(Theme.textSecondary)
+                        .padding(.top, 4)
+                    RangeCalendar(start: $start, end: $end)
 
-                    Toggle("Lasts more than one day", isOn: $hasEnd)
+                    Toggle("Not sure yet", isOn: $isTentative)
                         .font(Theme.bodyFont)
                         .foregroundColor(Theme.textPrimary)
                         .tint(Theme.accent)
 
-                    if hasEnd {
-                        DatePicker("Last day", selection: $end, in: start..., displayedComponents: .date)
-                            .font(Theme.bodyFont)
-                            .foregroundColor(Theme.textPrimary)
-                            .tint(Theme.accent)
-                    }
+                    TextField("Note (optional)", text: $note, axis: .vertical)
+                        .lineLimit(2...5)
+                        .font(Theme.bodyFont)
+                        .padding(14)
+                        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
 
                     if let plan {
                         Button("Delete plan", role: .destructive) {
@@ -93,24 +99,48 @@ struct PlanSheet: View {
                 .padding(.top, 16)
                 .padding(.bottom, 24)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
         .safeAreaInset(edge: .bottom) {
             Button("Save", action: save)
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(trimmedTitle.isEmpty)
+                .disabled(cleaned(title, max: 40).isEmpty)
                 .padding(.horizontal, 32)
                 .padding(.bottom, 8)
                 .background(Theme.background)
         }
     }
 
-    private func kindPill(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
+    // "Dec 20 → Dec 27 · 8 days", or a hint while only one day is picked.
+    private var rangeSummary: String {
+        guard let end, let first = anniversaryFormatter.date(from: start),
+              let last = anniversaryFormatter.date(from: end) else {
+            let oneDay = Plan(id: "", title: "", kind: kind, start: start)
+            return "\(planDateText(oneDay)) · tap another day if it lasts longer"
+        }
+        let days = (phoneCalendar().dateComponents([.day], from: first, to: last).day ?? 0) + 1
+        let short = Date.FormatStyle().month(.abbreviated).day()
+        return "\(first.formatted(short)) → \(last.formatted(short)) · \(days) days"
+    }
+
+    private func field(_ placeholder: String, text: Binding<String>) -> some View {
+        TextField(placeholder, text: text)
+            .font(Theme.bodyFont)
+            .padding(14)
+            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+    }
+
+    private func kindPill(_ option: PlanKind) -> some View {
+        let selected = option == kind
+        return Button {
+            kind = option
+        } label: {
+            Label(option.label, systemImage: option.icon)
                 .font(Theme.captionFont.weight(.semibold))
                 .foregroundColor(selected ? .white : Theme.textPrimary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
                 .background(selected ? Theme.accent : Theme.cardBackground, in: Capsule())
                 .overlay(Capsule().stroke(selected ? Theme.accent : Theme.line, lineWidth: 1))
         }
@@ -119,9 +149,11 @@ struct PlanSheet: View {
     }
 
     private func save() {
-        let lastDay = hasEnd && end > start ? anniversaryFormatter.string(from: end) : nil
-        AppState.shared.savePlan(Plan(id: plan?.id ?? UUID().uuidString, title: trimmedTitle, isMeetup: isMeetup,
-                                      start: anniversaryFormatter.string(from: start), end: lastDay))
+        let place = cleaned(place, max: 40)
+        let note = cleaned(note, max: 200)
+        AppState.shared.savePlan(Plan(id: plan?.id ?? UUID().uuidString, title: cleaned(title, max: 40), kind: kind,
+                                      start: start, end: end, place: place.isEmpty ? nil : place,
+                                      note: note.isEmpty ? nil : note, isTentative: isTentative))
         dismiss()
     }
 }
@@ -147,13 +179,20 @@ struct PastPlansSheet: View {
                         .foregroundColor(Theme.textPrimary)
 
                     ForEach(pastPlans(in: appState.plans, today: Date())) { plan in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(plan.title)
-                                .font(Theme.taglineFont)
-                                .foregroundColor(Theme.textPrimary)
-                            Text(plan.isMeetup ? "\(planDateText(plan)) · we met ♡" : planDateText(plan))
-                                .font(Theme.captionFont)
-                                .foregroundColor(Theme.textSecondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Image(systemName: plan.kind.icon)
+                                .font(.footnote)
+                                .foregroundColor(Theme.accent)
+                                .frame(width: 18)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(plan.title)
+                                    .font(Theme.taglineFont)
+                                    .foregroundColor(Theme.textPrimary)
+                                Text(([plan.place].compactMap { $0 } + [planDateText(plan)]).joined(separator: " · "))
+                                    .font(Theme.captionFont)
+                                    .foregroundColor(Theme.textSecondary)
+                            }
                         }
                         .accessibilityElement(children: .combine)
                     }

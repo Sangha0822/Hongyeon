@@ -15,12 +15,19 @@ struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(heroStyleKey) private var heroStyle: HeroStyle = .ticket
 
     var body: some View {
         VStack(spacing: 20) {
             Button("Show the Connected page again") {
                 AppState.shared.justConnected = true
             }
+
+            Picker("Next meetup card", selection: $heroStyle) {
+                Text("Ticket").tag(HeroStyle.ticket)
+                Text("Flip digits").tag(HeroStyle.flip)
+            }
+            .pickerStyle(.segmented)
 
             Button("Load sample plans") {
                 AppState.shared.plans = samplePlans()

@@ -5,14 +5,41 @@
 
 import Foundation
 
-// Something the two of us have planned: a visit ("we meet") or anything else, on a calendar day
-// with an optional last day. Days, not times, so both phones agree whatever the time zones.
+enum PlanKind: String, CaseIterable {
+    case meetup, call, specialDay, other
+
+    var label: String {
+        switch self {
+        case .meetup: "We meet"
+        case .call: "Video date"
+        case .specialDay: "Special day"
+        case .other: "Other"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .meetup: "airplane"
+        case .call: "phone.fill"
+        case .specialDay: "gift.fill"
+        case .other: "sparkle"
+        }
+    }
+}
+
+// Something the two of us have planned, on a calendar day with an optional last day. Days, not
+// times, so both phones agree whatever the time zones.
 struct Plan: Identifiable, Equatable {
     let id: String
     var title: String
-    var isMeetup: Bool
+    var kind: PlanKind
     var start: String // "yyyy-MM-dd"
-    var end: String?  // last day of a multi-day plan
+    var end: String? = nil // last day of a multi-day plan
+    var place: String? = nil
+    var note: String? = nil
+    var isTentative = false // "not sure yet"
+
+    var isMeetup: Bool { kind == .meetup }
 }
 
 enum PlanTiming: Equatable {
@@ -56,11 +83,12 @@ func pastPlans(in plans: [Plan], today: Date) -> [Plan] {
 }
 
 // Everything on Home's thread after today: our plans, the next milestone and the next yearly
-// anniversary, soonest first. A plan in progress counts as today.
-func threadEntries(anniversary: String?, plans: [Plan], today: Date) -> [ThreadEntry] {
+// anniversary, soonest first. A plan in progress counts as today. The meetup already counted
+// down in the hero card is skipped.
+func threadEntries(anniversary: String?, plans: [Plan], today: Date, skipping skippedID: String? = nil) -> [ThreadEntry] {
     let dates = anniversary.map { upcomingThreadEntries(anniversary: $0, today: today) } ?? []
     let planEntries: [ThreadEntry] = plans.compactMap { plan in
-        guard let timing = planTiming(plan, today: today), timing != .past,
+        guard plan.id != skippedID, let timing = planTiming(plan, today: today), timing != .past,
               let date = anniversaryFormatter.date(from: plan.start) else { return nil }
         let daysAway = if case .upcoming(let days) = timing { days } else { 0 }
         return ThreadEntry(date: date, daysAway: daysAway, title: plan.title, isYearly: false, plan: plan)
@@ -81,6 +109,13 @@ func planDateText(_ plan: Plan) -> String {
     return (start..<end).formatted(.interval.month(.abbreviated).day())
 }
 
+// The range calendar's rule, like flight apps: a later second tap ends the range; any other tap
+// starts a new one.
+func rangeAfterTap(start: String, end: String?, tapped: String) -> (start: String, end: String?) {
+    if end == nil && tapped > start { return (start, tapped) }
+    return (tapped, nil)
+}
+
 #if DEBUG
 // For trying the layout before plans are stored on the server.
 func samplePlans(today: Date = Date()) -> [Plan] {
@@ -88,11 +123,13 @@ func samplePlans(today: Date = Date()) -> [Plan] {
         anniversaryFormatter.string(from: Calendar.current.date(byAdding: .day, value: offset, to: today)!)
     }
     return [
-        Plan(id: "sample-1", title: "Movie night call", isMeetup: false, start: day(4), end: nil),
-        Plan(id: "sample-2", title: "Seoul", isMeetup: true, start: day(18), end: day(25)),
-        Plan(id: "sample-3", title: "Mina's birthday", isMeetup: false, start: day(40), end: nil),
-        Plan(id: "sample-4", title: "Busan weekend", isMeetup: true, start: day(-30), end: day(-28)),
-        Plan(id: "sample-5", title: "First video date", isMeetup: false, start: day(-90), end: nil),
+        Plan(id: "sample-1", title: "Movie night call", kind: .call, start: day(4), note: "Pick the film before"),
+        Plan(id: "sample-2", title: "Winter in Seoul", kind: .meetup, start: day(18), end: day(25), place: "Seoul"),
+        Plan(id: "sample-3", title: "Mina's birthday", kind: .specialDay, start: day(40)),
+        Plan(id: "sample-4", title: "Spring in Tokyo", kind: .meetup, start: day(95), end: day(100), place: "Tokyo",
+             isTentative: true),
+        Plan(id: "sample-5", title: "Busan weekend", kind: .meetup, start: day(-30), end: day(-28), place: "Busan"),
+        Plan(id: "sample-6", title: "First video date", kind: .call, start: day(-90)),
     ]
 }
 #endif

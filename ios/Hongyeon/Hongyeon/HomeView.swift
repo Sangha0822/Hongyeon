@@ -185,11 +185,19 @@ struct HomeView: View {
     @ViewBuilder
     private func thread(today: Date) -> some View {
         let day = appState.anniversary.flatMap { dayNumber(since: $0, today: today) }
-        let entries = threadEntries(anniversary: appState.anniversary, plans: appState.plans, today: today)
+        let meetup = nextMeetup(in: appState.plans, today: today)
+        let entries = threadEntries(anniversary: appState.anniversary, plans: appState.plans, today: today,
+                                    skipping: meetup?.id)
 
         VStack(alignment: .leading, spacing: 32) {
-            if let meetup = nextMeetup(in: appState.plans, today: today) {
-                meetupHero(meetup, today: today)
+            if let meetup {
+                Button {
+                    editingPlan = meetup
+                } label: {
+                    MeetupHero(plan: meetup, today: today)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Edit this plan")
             }
 
             if day == nil {
@@ -199,12 +207,12 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 36) {
                 if let day {
                     todayStop(day: day)
-                        .modifier(ThreadStop(index: 0, isToday: true, isMeetup: false, shown: unspooled, reduceMotion: reduceMotion))
+                        .modifier(ThreadStop(index: 0, isToday: true, icon: nil, shown: unspooled, reduceMotion: reduceMotion))
                 }
 
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                     upcomingStop(entry, today: today)
-                        .modifier(ThreadStop(index: index + 1, isToday: false, isMeetup: entry.plan?.isMeetup == true,
+                        .modifier(ThreadStop(index: index + 1, isToday: false, icon: entry.plan?.kind.icon,
                                              shown: unspooled, reduceMotion: reduceMotion))
                 }
 
@@ -224,45 +232,6 @@ struct HomeView: View {
                     .accessibilityHidden(true)
             }
         }
-    }
-
-    // The next time we meet, counted down in big type, from Polarsteps and Qantas.
-    private func meetupHero(_ plan: Plan, today: Date) -> some View {
-        let (big, line): (String, String) = switch planTiming(plan, today: today) {
-        case .upcoming(let days)? where days == 1: ("Tomorrow", "we meet")
-        case .upcoming(let days)?: ("\(days)", "days until we meet")
-        case .ongoing(let day, let length)?: ("Day \(day)", "of \(length) together ♡")
-        default: ("Today", "we meet ♡")
-        }
-
-        return Button {
-            editingPlan = plan
-        } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(big)
-                        .font(Theme.bigNumberFont)
-                        .foregroundColor(Theme.textPrimary)
-                    Text(line)
-                        .font(Theme.handwrittenFont)
-                        .foregroundColor(Theme.accent)
-                    Text("\(plan.title) · \(planDateText(plan))")
-                        .font(Theme.captionFont)
-                        .foregroundColor(Theme.textSecondary)
-                        .padding(.top, 6)
-                }
-                Spacer(minLength: 0)
-                ThreadHeartArt(drawsIn: false)
-                    .frame(width: 84)
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Edit this plan")
     }
 
     private func planLinks(today: Date) -> some View {
@@ -298,14 +267,15 @@ struct HomeView: View {
                 editingPlan = plan
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    eyebrow(planLabel(plan, today: today))
+                    eyebrow(planLabel(plan, today: today) + (plan.isTentative ? " · maybe" : ""))
                     Text(entry.title)
                         .font(Theme.taglineFont)
                         .foregroundColor(Theme.textPrimary)
-                    Text(plan.isMeetup ? "\(planDateText(plan)) · we meet" : planDateText(plan))
+                    Text(([plan.place].compactMap { $0 } + [planDateText(plan)]).joined(separator: " · "))
                         .font(Theme.captionFont)
                         .foregroundColor(Theme.textSecondary)
                 }
+                .opacity(plan.isTentative ? 0.6 : 1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -369,16 +339,16 @@ struct HomeView: View {
 private struct ThreadStop: ViewModifier {
     let index: Int
     let isToday: Bool
-    let isMeetup: Bool // a heart instead of a dot
+    let icon: String? // a plan's kind icon instead of a dot
     let shown: Bool
     let reduceMotion: Bool
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .topLeading) {
-                if isMeetup {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 12))
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(Theme.accent)
                         .background(Circle().fill(Theme.background).padding(-2))
                         .offset(x: -28, y: 2)
