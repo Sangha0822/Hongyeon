@@ -21,13 +21,14 @@ struct HeartShower: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .task {
+        // Restarts when more hearts join, so the jar stays until the last ones have landed.
+        .task(id: nudge.count) {
             withAnimation(.easeIn(duration: 0.2)) { shown = true }
-            // The jar fills for about 2.6s, then stays a moment.
+            // The hearts take about 2.6s to land, then the jar stays a moment.
             try? await Task.sleep(for: .seconds(3.8))
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.5)) { shown = false }
             try? await Task.sleep(for: .seconds(0.9))
-            // Replaced by a newer nudge: that one clears itself when it's done.
             guard !Task.isCancelled else { return }
             onFinished()
         }
@@ -50,23 +51,20 @@ private struct JarCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var outline: CGFloat = 0
     @State private var flying: [JarFlyer] = []
-    @State private var arrived = 0
-
-    // A long combo still flies at most 20, each worth its share of the count.
-    private var flyerCount: Int { min(nudge.count, 20) }
-    private var countSoFar: Int {
-        Int((Double(nudge.count) * Double(arrived) / Double(flyerCount)).rounded())
-    }
+    @State private var sent = 0      // hearts already flying or landed
+    @State private var landed = 0    // hearts in the jar, shown as the count
+    @State private var fill: CGFloat = 0 // never goes down, even when more hearts join
+    @State private var nextID = 0
 
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
                 Rectangle()
                     .fill(Theme.accent.opacity(0.85))
-                    .frame(height: 150 * CGFloat(arrived) / CGFloat(flyerCount))
+                    .frame(height: 150 * fill)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .mask(HeartShape())
-                    .animation(.spring(response: 0.35, dampingFraction: 0.6), value: arrived)
+                    .animation(.spring(response: 0.35, dampingFraction: 0.6), value: fill)
                 HeartShape()
                     .trim(from: 0, to: outline)
                     .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
@@ -75,7 +73,7 @@ private struct JarCard: View {
                 }
             }
             .frame(width: 170, height: 150)
-            .keyframeAnimator(initialValue: 1.0, trigger: arrived) { content, scale in
+            .keyframeAnimator(initialValue: 1.0, trigger: landed) { content, scale in
                 content.scaleEffect(scale)
             } keyframes: { _ in
                 SpringKeyframe(1.06, duration: 0.08)
@@ -84,32 +82,50 @@ private struct JarCard: View {
             .padding(.bottom, 8)
 
             if nudge.count > 1 {
-                Text("×\(countSoFar)")
+                Text("×\(landed)")
                     .font(Theme.bigNumberFont)
                     .foregroundColor(Theme.textPrimary)
-                    .contentTransition(.numericText(value: Double(countSoFar)))
-                    .animation(.snappy, value: countSoFar)
+                    .contentTransition(.numericText(value: Double(landed)))
+                    .animation(.snappy, value: landed)
             }
             Text("from \(nudge.from)")
                 .font(Theme.nameEntryFont)
                 .foregroundColor(Theme.accent)
         }
         .task {
-            if reduceMotion {
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 0.6)) { outline = 1 }
+            } else {
                 outline = 1
-                arrived = flyerCount
-                return
             }
-            withAnimation(.easeInOut(duration: 0.6)) { outline = 1 }
-            for index in 0..<flyerCount {
-                let flyer = JarFlyer(id: index, startX: .random(in: -150...150))
-                Task {
-                    try? await Task.sleep(for: .seconds(0.5 + 1.4 * Double(index) / Double(flyerCount)))
-                    flying.append(flyer)
-                    try? await Task.sleep(for: .seconds(0.7))
-                    flying.removeAll { $0.id == flyer.id }
-                    arrived += 1
-                }
+            launch(nudge.count)
+        }
+        .onChange(of: nudge.count) { _, newCount in
+            launch(newCount - sent)
+        }
+    }
+
+    // Sends `hearts` into the jar; a big batch flies at most 20, each worth its share.
+    private func launch(_ hearts: Int) {
+        guard hearts > 0 else { return }
+        sent += hearts
+        if reduceMotion {
+            landed += hearts
+            fill = 1
+            return
+        }
+        let flyers = min(hearts, 20)
+        for index in 0..<flyers {
+            let worth = hearts / flyers + (index < hearts % flyers ? 1 : 0)
+            let flyer = JarFlyer(id: nextID, startX: .random(in: -150...150))
+            nextID += 1
+            Task {
+                try? await Task.sleep(for: .seconds(0.5 + 1.4 * Double(index) / Double(flyers)))
+                flying.append(flyer)
+                try? await Task.sleep(for: .seconds(0.7))
+                flying.removeAll { $0.id == flyer.id }
+                landed += worth
+                fill = max(fill, CGFloat(landed) / CGFloat(sent))
             }
         }
     }

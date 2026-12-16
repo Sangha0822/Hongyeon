@@ -27,7 +27,7 @@ struct DevMenuView: View {
                 dismiss()
                 Task {
                     try? await Task.sleep(for: .seconds(0.5))
-                    AppState.shared.incomingNudge = IncomingNudge(count: 7, from: AppState.shared.partnerName ?? "Alex")
+                    AppState.shared.showHearts(7, from: AppState.shared.partnerName ?? "Alex")
                 }
             }
 

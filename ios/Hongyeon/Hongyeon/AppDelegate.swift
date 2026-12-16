@@ -38,37 +38,14 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         }
     }
 
-    // While the app is open the heart shower is the nudge, so no banner; the sound still plays
-    // and it stays in Notification Center.
-    // Completion-handler versions on purpose: iOS calls these off the main thread, and UIKit
-    // crashes if the handler isn't called on the main thread, so both hop there first.
+    // While the app is open the heart jar is the nudge, so no banner; the sound still plays and
+    // it stays in Notification Center. The completion handler must run on the main thread, or
+    // UIKit crashes, so this hops there first.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
-        let nudge = nudgeData(notification.request.content.userInfo)
         Task { @MainActor in
-            playHeartShower(nudge)
             completionHandler([.list, .sound])
+            await claimHearts()
         }
-    }
-
-    // Opened from the notification: the shower waits until Home is on screen.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping @Sendable () -> Void) {
-        let nudge = nudgeData(response.notification.request.content.userInfo)
-        Task { @MainActor in
-            playHeartShower(nudge)
-            completionHandler()
-        }
-    }
-
-    private nonisolated func nudgeData(_ userInfo: [AnyHashable: Any]) -> (count: Int, from: String)? {
-        guard let nudge = userInfo["nudge"] as? [String: Any],
-              let count = nudge["count"] as? Int,
-              let from = nudge["from"] as? String else { return nil }
-        return (count, from)
-    }
-
-    private func playHeartShower(_ nudge: (count: Int, from: String)?) {
-        guard let nudge else { return }
-        AppState.shared.incomingNudge = IncomingNudge(count: nudge.count, from: nudge.from)
     }
 
 }
