@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import Float, DateTime, Date
+from sqlalchemy import Float, DateTime, Date, Integer
 from datetime import datetime, date
 import uuid
 from sqlalchemy import String, ForeignKey, Uuid
@@ -39,6 +39,8 @@ class User(Base):
     sharing_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # When this person last nudged their partner; only the latest, used for the gap between pushes.
     last_nudge_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Hearts my partner has sent since I last opened the app; shown as one heart jar, then reset.
+    unseen_hearts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 class PairingCode(Base):
     __tablename__ = "pairing_codes"
