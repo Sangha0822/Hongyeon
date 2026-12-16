@@ -1,5 +1,5 @@
+import random
 from datetime import datetime, timedelta, timezone
-from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -18,18 +18,15 @@ NUDGE_GAP = timedelta(seconds=2)
 
 class NudgeRequest(BaseModel):
     count: int = Field(ge=1, le=9999)  # taps in one combo
-    # Wording candidates, chosen in the dev menu while I try them (#198).
-    style: Literal["hearts", "thinking", "short", "title"] = "hearts"
 
 
-def nudge_alert(style: str, name: str, count: int) -> dict:
-    if style == "thinking":
-        return {"body": f"{name} is thinking of you ♡" + (f" ×{count}" if count > 1 else "")}
-    if style == "short":
-        return {"body": f"{count} ♡ from {name}" if count > 1 else f"♡ from {name}"}
-    if style == "title":
-        return {"title": name, "body": "Thinking of you ♡" + (f" ×{count}" if count > 1 else "")}
-    return {"body": f"{name} sent you {count} hearts ♡" if count > 1 else f"{name} sent you a heart ♡"}
+# One line is picked at random for each nudge, so it never feels automatic: (one tap, a combo).
+NUDGE_LINES = [
+    ("{name} sent you a heart ♡", "{name} sent you {count} hearts ♡"),
+    ("{name} is thinking of you ♡", "{name} is thinking of you ×{count} ♡"),
+    ("{name} misses you ♡", "{name} misses you ×{count} ♡"),
+    ("{name} sent love from across the miles ♡", "{name} sent {count} hearts from across the miles ♡"),
+]
 
 
 @router.post("/nudge")
@@ -53,7 +50,8 @@ async def send_nudge(request: NudgeRequest, current_user: User = Depends(get_cur
         await session.commit()
 
     name = user.display_name or "Your partner"
-    alert = nudge_alert(request.style, name, request.count)
+    one_tap, combo = random.choice(NUDGE_LINES)
+    alert = {"body": (combo if request.count > 1 else one_tap).format(name=name, count=request.count)}
     # The app reads this to play the heart shower when my partner opens it.
     data = {"nudge": {"count": request.count, "from": name}}
     await send_alert_push(partner.id, partner.apns_token, partner.apns_environment, alert, data)

@@ -6,13 +6,17 @@ from aioapns import PushType
 from database import async_session
 from models import User
 from helpers import auth, pair
+from routers import nudge as nudge_router
 
 
-async def nudge(client, user, count=1, style=None):
-    body = {"count": count}
-    if style is not None:
-        body["style"] = style
-    return await client.post("/nudge", headers=auth(user), json=body)
+@pytest.fixture(autouse=True)
+def first_line(monkeypatch):
+    """Pins the random wording to the first line, so the tests can check exact text."""
+    monkeypatch.setattr(nudge_router.random, "choice", lambda lines: lines[0])
+
+
+async def nudge(client, user, count=1):
+    return await client.post("/nudge", headers=auth(user), json={"count": count})
 
 
 async def couple(make_user, apns_environment=None):
@@ -62,20 +66,30 @@ async def test_a_huge_combo_is_fine(client, make_user, apns):
     assert apns.requests[0].message["aps"]["alert"] == {"body": "Alex sent you 9999 hearts ♡"}
 
 
-@pytest.mark.parametrize("style, count, alert", [
-    ("thinking", 1, {"body": "Alex is thinking of you ♡"}),
-    ("thinking", 3, {"body": "Alex is thinking of you ♡ ×3"}),
-    ("short", 1, {"body": "♡ from Alex"}),
-    ("short", 3, {"body": "3 ♡ from Alex"}),
-    ("title", 1, {"title": "Alex", "body": "Thinking of you ♡"}),
-    ("title", 3, {"title": "Alex", "body": "Thinking of you ♡ ×3"}),
+@pytest.mark.parametrize("count, line, body", [
+    (1, 1, "Alex is thinking of you ♡"),
+    (3, 1, "Alex is thinking of you ×3 ♡"),
+    (1, 2, "Alex misses you ♡"),
+    (3, 2, "Alex misses you ×3 ♡"),
+    (1, 3, "Alex sent love from across the miles ♡"),
+    (3, 3, "Alex sent 3 hearts from across the miles ♡"),
 ])
-async def test_each_wording_style(client, make_user, apns, style, count, alert):
+async def test_each_line_in_the_rotation(client, make_user, apns, monkeypatch, count, line, body):
+    monkeypatch.setattr(nudge_router.random, "choice", lambda lines: lines[line])
     alex, _ = await couple(make_user)
 
-    await nudge(client, alex, count=count, style=style)
+    await nudge(client, alex, count=count)
 
-    assert apns.requests[0].message["aps"]["alert"] == alert
+    assert apns.requests[0].message["aps"]["alert"] == {"body": body}
+
+
+async def test_an_old_dev_builds_style_field_is_ignored(client, make_user, apns):
+    alex, _ = await couple(make_user)
+
+    response = await client.post("/nudge", headers=auth(alex), json={"count": 1, "style": "title"})
+
+    assert response.status_code == 200
+    assert apns.requests[0].message["aps"]["alert"] == {"body": "Alex sent you a heart ♡"}
 
 
 async def test_a_second_nudge_right_away_is_refused(client, make_user, apns):
@@ -138,7 +152,7 @@ async def test_a_partner_without_a_push_token_still_counts_as_sent(client, make_
     assert apns.sent == []
 
 
-@pytest.mark.parametrize("body", [{"count": 0}, {"count": 10000}, {"count": 1, "style": "shouting"}])
+@pytest.mark.parametrize("body", [{"count": 0}, {"count": 10000}, {}])
 async def test_bad_requests_are_rejected(client, make_user, apns, body):
     alex, _ = await couple(make_user)
 
