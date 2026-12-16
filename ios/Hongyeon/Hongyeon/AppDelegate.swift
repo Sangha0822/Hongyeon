@@ -6,10 +6,12 @@
 //
 
 import UIKit
+import UserNotifications
 
-class AppDelegate: NSObject, UIApplicationDelegate {
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UIApplication.shared.registerForRemoteNotifications()
+        UNUserNotificationCenter.current().delegate = self
         LocationManager.shared.startSignificantLocationChanges()
         return true
     }
@@ -33,6 +35,16 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             await AppState.shared.refresh()
             await fetchPartnerLocation(receivedAt: receivedAt)
             completionHandler(.newData)
+        }
+    }
+
+    // While the app is open the heart jar is the nudge, so no banner; the sound still plays and
+    // it stays in Notification Center. The completion handler must run on the main thread, or
+    // UIKit crashes, so this hops there first.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
+        Task { @MainActor in
+            completionHandler([.list, .sound])
+            await claimHearts()
         }
     }
 

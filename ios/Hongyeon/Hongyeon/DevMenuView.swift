@@ -14,11 +14,21 @@ import CoreLocation
 struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 20) {
             Button("Show the Connected page again") {
                 AppState.shared.justConnected = true
+            }
+
+            // Plays it as if my partner had just sent 7, once this menu has closed.
+            Button("Play heart shower") {
+                dismiss()
+                Task {
+                    try? await Task.sleep(for: .seconds(0.5))
+                    AppState.shared.showHearts(7, from: AppState.shared.partnerName ?? "Alex")
+                }
             }
 
             Text("Location status: \(statusText)")

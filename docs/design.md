@@ -95,8 +95,10 @@ references are iOS.
 - **Home (HC): your dates on the thread.** Both names in Caveat with the gear. A red thread runs
   down the page with dates hanging on it: today ("Day 275 together"), the next meetup ("In 18
   days · You meet"), the next milestone ("In 25 days · Day 300"), and the anniversary ("Mar 14 ·
-  One year"). Each date only appears once its data exists. A round red "Thinking of you" button
-  floats beside the tab bar. The photo wall after launch can hang on the same thread. From Canopi
+  One year"). Each date only appears once its data exists. A round red heart button ("Thinking
+  of you") sits at the bottom right, above the tab bar: tap it as often as you like and the taps
+  go out together as one nudge. Until notifications are allowed, a card at the top shows a paper
+  copy of a nudge ("Alex sent you 12 hearts ♡") with Turn on. The photo wall after launch can hang on the same thread. From Canopi
   and Deepstash. If someone kept "While Using" when asked for "Always", a slim note at the top
   ("Updates only while Hongyeon is open · Turn on Always") opens Settings and goes away once
   Always is on; Compass shows the fuller card.
@@ -135,7 +137,8 @@ waiting dot on Invite; the direction turning over 1s (always by the shorter way 
 | Where | What moves |
 | --- | --- |
 | Home | The thread draws down the page on open, and each date fades in as the thread reaches it. |
-| Nudge | On tap the button squeezes (spring, light haptic) and a small heart floats up and fades. The button then reads "Sent ♡ just now" until the limit resets. From Duolingo and How We Feel. |
+| Nudge | Each tap squeezes the button (spring, light haptic) and a small heart floats up. A bold "×N" stamp beside it pops bigger with every tap, and two seconds after the last tap it reads "Sent to *name* ♡". From Bump, Duolingo and How We Feel. |
+| Heart jar | Hearts from my partner: a heart outline draws itself, the hearts fly up into it and fill it like a jar while "×N" counts up, signed "from *name*". Hearts sent while I was away add up into one jar. It plays only on Home (other tabs show a badge on Home), and leaving Home mid-jar clears it. From Bump and Instagram's heart bursts. |
 | Milestones | On Day 100, 200, 300, one year and so on, the first open shows a one-time full-screen moment: the thread heart draws in, the number counts up, a few petals fall, then "Got it". From Beli, Numo and BitePal. |
 | Compass | When the location is old, the needle fades to 40% and the freshness dot turns muted. It never looks live when it isn't. |
 | Name | The red line under the name draws in from the left, and each new letter fades in as it's typed. |

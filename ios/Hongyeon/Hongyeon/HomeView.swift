@@ -10,6 +10,7 @@ import SwiftUI
 struct HomeView: View {
     @ObservedObject private var appState = AppState.shared
     @ObservedObject private var locationManager = LocationManager.shared
+    @ObservedObject private var notifications = NotificationPermission.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAccountSheet = false
     @State private var showsAnniversarySheet = false
@@ -27,6 +28,10 @@ struct HomeView: View {
                         alwaysNote
                     }
 
+                    if notifications.status == .notDetermined {
+                        notificationsNote
+                    }
+
                     // Re-drawn every minute, so the count turns over at midnight.
                     TimelineView(.everyMinute) { context in
                         thread(today: context.date)
@@ -34,12 +39,20 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 32)
                 .padding(.top, 8)
-                .padding(.bottom, 32)
+                .padding(.bottom, 100) // room for the nudge button
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .refreshable {
                 await appState.refresh()
             }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            NudgeButton()
+                .padding(.trailing, 24)
+                .padding(.bottom, 16)
+        }
+        .task {
+            await notifications.refresh()
         }
         .sheet(isPresented: $showsAccountSheet) {
             AccountSheet()
@@ -98,6 +111,55 @@ struct HomeView: View {
         .padding(.horizontal, 14)
         .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+    }
+
+    // Nudges only show up if this phone allows notifications, so ask before the first one arrives,
+    // with a paper copy of what one looks like.
+    private var notificationsNote: some View {
+        let partner = appState.partnerName ?? "Your partner"
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Get a heart when \(appState.partnerName ?? "your partner") thinks of you")
+                .font(Theme.captionFont.weight(.semibold))
+                .foregroundColor(Theme.textPrimary)
+
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "heart.fill")
+                    .font(.caption)
+                    .foregroundColor(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("HONGYEON")
+                            .font(.caption2.weight(.semibold))
+                            .tracking(1)
+                        Spacer()
+                        Text("now")
+                            .font(.caption2)
+                    }
+                    .foregroundColor(Theme.textSecondary)
+                    Text("\(partner) sent you 12 hearts ♡")
+                        .font(Theme.captionFont)
+                        .foregroundColor(Theme.textPrimary)
+                }
+            }
+            .padding(10)
+            .background(Theme.background, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Example notification: \(partner) sent you 12 hearts")
+
+            HStack {
+                Spacer()
+                Button("Turn on") {
+                    Task { await notifications.request() }
+                }
+                .buttonStyle(PillButtonStyle())
+            }
+        }
+        .padding(14)
+        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line, lineWidth: 1))
     }
 
     private var namesText: String {

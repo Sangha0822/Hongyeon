@@ -21,6 +21,13 @@ enum AccountStatus {
 // can be recognised as the partner disconnecting, even across app launches.
 let wasPairedKey = "wasPaired"
 
+// Hearts from my partner, shown as one heart jar.
+struct IncomingNudge: Equatable {
+    var id = UUID() // a new jar; more hearts for the same jar keep its id
+    let count: Int
+    let from: String
+}
+
 @MainActor
 class AppState: ObservableObject {
     static let shared = AppState()
@@ -32,6 +39,16 @@ class AppState: ObservableObject {
     @Published var partnerName: String?
     @Published var anniversary: String? // the couple's "yyyy-MM-dd", or nil if not set
     @Published var sharingPaused = false // I've paused sharing my location
+    @Published var incomingNudge: IncomingNudge? // plays the heart jar once, then cleared
+
+    // Hearts arriving while a jar is still on screen fly into that same jar.
+    func showHearts(_ count: Int, from: String) {
+        if let current = incomingNudge {
+            incomingNudge = IncomingNudge(id: current.id, count: current.count + count, from: from)
+        } else {
+            incomingNudge = IncomingNudge(count: count, from: from)
+        }
+    }
 
     func refresh() async {
         guard let token = SessionStore.load() else {
