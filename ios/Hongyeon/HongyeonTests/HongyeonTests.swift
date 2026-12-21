@@ -285,20 +285,14 @@ struct PlanListTests {
         #expect(pastPlans(in: [older, seoul, busan], today: today) == [busan, older])
     }
 
-    @Test func plansJoinTheThreadInDateOrder() {
-        // Dec 2, 2026 with a Mar 14, 2026 anniversary is Day 264: Day 300 is 36 days away.
-        let entries = threadEntries(anniversary: "2026-03-14", plans: [seoul, busan, call], today: today)
-        #expect(entries.map(\.title) == ["Movie night call", "Winter in Seoul", "Day 300", "One year"])
+    @Test func upcomingPlansSoonestFirstWithoutTheHero() {
+        let birthday = Plan(id: "6", title: "Birthday", kind: .specialDay, start: "2026-12-10")
+        let upcoming = upcomingPlans(in: [tokyo, birthday, busan, seoul, call], today: today, skipping: seoul.id)
+        #expect(upcoming == [call, birthday, tokyo])
     }
 
-    @Test func theHerosMeetupIsLeftOffTheThread() {
-        let entries = threadEntries(anniversary: nil, plans: [seoul, tokyo, call], today: today, skipping: seoul.id)
-        #expect(entries.map(\.title) == ["Movie night call", "Tokyo"])
-    }
-
-    @Test func plansShowWithoutAnAnniversary() {
-        let entries = threadEntries(anniversary: nil, plans: [seoul, call], today: today)
-        #expect(entries.map(\.title) == ["Movie night call", "Winter in Seoul"])
+    @Test func aVisitInProgressIsStillUpcoming() {
+        #expect(upcomingPlans(in: [seoul, busan], today: noon("2026-12-23")) == [seoul])
     }
 }
 

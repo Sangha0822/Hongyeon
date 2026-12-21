@@ -158,54 +158,6 @@ struct PlanSheet: View {
     }
 }
 
-// Plans that have passed, newest first.
-struct PastPlansSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var appState = AppState.shared
-
-    var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Button("Done") { dismiss() }
-                        .font(Theme.bodyFont)
-                        .foregroundColor(Theme.textSecondary)
-                        .frame(minHeight: 44)
-
-                    Text("Past plans")
-                        .font(Theme.displayFont)
-                        .foregroundColor(Theme.textPrimary)
-
-                    ForEach(pastPlans(in: appState.plans, today: Date())) { plan in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Image(systemName: plan.kind.icon)
-                                .font(.footnote)
-                                .foregroundColor(Theme.accent)
-                                .frame(width: 18)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(plan.title)
-                                    .font(Theme.taglineFont)
-                                    .foregroundColor(Theme.textPrimary)
-                                Text(([plan.place].compactMap { $0 } + [planDateText(plan)]).joined(separator: " · "))
-                                    .font(Theme.captionFont)
-                                    .foregroundColor(Theme.textSecondary)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.horizontal, 32)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-}
-
 #Preview {
     PlanSheet(plan: nil)
 }

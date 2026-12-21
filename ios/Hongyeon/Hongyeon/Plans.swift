@@ -82,21 +82,11 @@ func pastPlans(in plans: [Plan], today: Date) -> [Plan] {
         .sorted { $0.start > $1.start }
 }
 
-// Everything on Home's thread after today: our plans, the next milestone and the next yearly
-// anniversary, soonest first. A plan in progress counts as today. The meetup already counted
-// down in the hero card is skipped.
-func threadEntries(anniversary: String?, plans: [Plan], today: Date, skipping skippedID: String? = nil) -> [ThreadEntry] {
-    let dates = anniversary.map { upcomingThreadEntries(anniversary: $0, today: today) } ?? []
-    let planEntries: [ThreadEntry] = plans.compactMap { plan in
-        guard plan.id != skippedID, let timing = planTiming(plan, today: today), timing != .past,
-              let date = anniversaryFormatter.date(from: plan.start) else { return nil }
-        let daysAway = if case .upcoming(let days) = timing { days } else { 0 }
-        return ThreadEntry(date: date, daysAway: daysAway, title: plan.title, isYearly: false, plan: plan)
-    }
-    // Plans before milestones on the same day, then by date.
-    return (planEntries + dates).enumerated()
-        .sorted { ($0.element.daysAway, $0.offset) < ($1.element.daysAway, $1.offset) }
-        .map(\.element)
+// Plans that haven't ended, soonest first, leaving out the meetup shown on the ticket.
+func upcomingPlans(in plans: [Plan], today: Date, skipping skippedID: String? = nil) -> [Plan] {
+    plans
+        .filter { $0.id != skippedID && planTiming($0, today: today).map { $0 != .past } == true }
+        .sorted { $0.start < $1.start }
 }
 
 // "Dec 20", or "Dec 20 – 27" for a multi-day plan.

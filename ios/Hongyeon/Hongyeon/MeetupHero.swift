@@ -5,25 +5,13 @@
 
 import SwiftUI
 
-// Candidates for the next-meetup card, switched in the dev menu while I compare them (#199).
-enum HeroStyle: String, CaseIterable {
-    case ticket, flip
-}
-
-let heroStyleKey = "heroStyle"
-
-// The next time we meet, counted down at the top of Home.
+// The next time we meet, as a paper ticket to each other, at the top of Plans.
 struct MeetupHero: View {
     let plan: Plan
     let today: Date
 
-    @AppStorage(heroStyleKey) private var style: HeroStyle = .ticket
-
     var body: some View {
-        switch style {
-        case .ticket: TicketHero(plan: plan, timing: planTiming(plan, today: today))
-        case .flip: FlipHero(plan: plan, timing: planTiming(plan, today: today))
-        }
+        TicketHero(plan: plan, timing: planTiming(plan, today: today))
     }
 }
 
@@ -166,79 +154,5 @@ private struct Line: Shape {
         path.move(to: CGPoint(x: rect.midX, y: rect.minY))
         path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
         return path
-    }
-}
-
-// Paper flip-clock tiles counting down, from Polarsteps. They flip in once when Home appears.
-private struct FlipHero: View {
-    let plan: Plan
-    let timing: PlanTiming?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(Array(tiles.enumerated()), id: \.offset) { index, tile in
-                    FlipTile(text: tile, index: index)
-                }
-            }
-
-            Text(words)
-                .font(Theme.handwrittenFont)
-                .foregroundColor(Theme.accent)
-
-            Text(([plan.place].compactMap { $0 } + [planDateText(plan)]).joined(separator: " · ")
-                 + (plan.isTentative ? " · not sure yet" : ""))
-                .font(Theme.captionFont)
-                .foregroundColor(Theme.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(plan.isTentative ? 0.75 : 1)
-        .accessibilityElement(children: .combine)
-    }
-
-    // One tile per digit, or a word on the day and during the visit.
-    private var tiles: [String] {
-        switch timing {
-        case .upcoming(let days)?: "\(days)".map(String.init)
-        case .ongoing(let day, _)?: ["DAY", "\(day)"]
-        default: ["TODAY"]
-        }
-    }
-
-    private var words: String {
-        switch timing {
-        case .upcoming(let days)?: "\(days == 1 ? "day" : "days") until \(plan.title)"
-        case .ongoing(_, let length)?: "of \(length) · \(plan.title) ♡"
-        default: "we meet ♡ · \(plan.title)"
-        }
-    }
-}
-
-private struct FlipTile: View {
-    let text: String
-    let index: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var flipped = false
-
-    var body: some View {
-        Text(text)
-            .font(.custom("CormorantGaramond-Medium", size: text.count > 2 ? 30 : 56))
-            .foregroundColor(Theme.textPrimary)
-            .padding(.horizontal, text.count > 2 ? 14 : 0)
-            .frame(minWidth: 54, minHeight: 74)
-            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(Rectangle().fill(Theme.background).frame(height: 2)) // the fold
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line, lineWidth: 1))
-            .shadow(color: .black.opacity(0.08), radius: 4, y: 3)
-            .rotation3DEffect(.degrees(flipped ? 0 : -90), axis: (x: 1, y: 0, z: 0), anchor: .center, perspective: 0.5)
-            .onAppear {
-                if reduceMotion {
-                    flipped = true
-                } else {
-                    withAnimation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.15 * Double(index))) {
-                        flipped = true
-                    }
-                }
-            }
     }
 }
