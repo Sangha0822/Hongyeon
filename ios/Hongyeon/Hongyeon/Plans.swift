@@ -5,8 +5,9 @@
 
 import Foundation
 
-enum PlanKind: String, CaseIterable {
-    case meetup, call, specialDay, other
+nonisolated enum PlanKind: String, CaseIterable {
+    case meetup, call, other
+    case specialDay = "special_day"
 
     var label: String {
         switch self {
@@ -29,7 +30,7 @@ enum PlanKind: String, CaseIterable {
 
 // Something the two of us have planned, on a calendar day with an optional last day. Days, not
 // times, so both phones agree whatever the time zones.
-struct Plan: Identifiable, Equatable {
+nonisolated struct Plan: Identifiable, Equatable {
     let id: String
     var title: String
     var kind: PlanKind
@@ -38,11 +39,12 @@ struct Plan: Identifiable, Equatable {
     var place: String? = nil
     var note: String? = nil
     var isTentative = false // "not sure yet"
+    var createdBy: String? = nil // the user id of whoever added it
 
     var isMeetup: Bool { kind == .meetup }
 }
 
-enum PlanTiming: Equatable {
+nonisolated enum PlanTiming: Equatable {
     case upcoming(daysAway: Int)
     case today                   // the first day
     case ongoing(day: Int, of: Int)
@@ -121,20 +123,77 @@ func rangeAfterTap(start: String, end: String?, tapped: String) -> (start: Strin
     return (tapped, nil)
 }
 
-#if DEBUG
-// For trying the layout before plans are stored on the server.
-func samplePlans(today: Date = Date()) -> [Plan] {
-    func day(_ offset: Int) -> String {
-        anniversaryFormatter.string(from: Calendar.current.date(byAdding: .day, value: offset, to: today)!)
-    }
-    return [
-        Plan(id: "sample-1", title: "Movie night call", kind: .call, start: day(4), note: "Pick the film before"),
-        Plan(id: "sample-2", title: "Winter in Seoul", kind: .meetup, start: day(18), end: day(25), place: "Seoul"),
-        Plan(id: "sample-3", title: "Mina's birthday", kind: .specialDay, start: day(40)),
-        Plan(id: "sample-4", title: "Spring in Tokyo", kind: .meetup, start: day(95), end: day(100), place: "Tokyo",
-             isTentative: true),
-        Plan(id: "sample-5", title: "Busan weekend", kind: .meetup, start: day(-30), end: day(-28), place: "Busan"),
-        Plan(id: "sample-6", title: "First video date", kind: .call, start: day(-90)),
-    ]
+// "Mina's idea" on a maybe plan my partner added, so I know it's mine to confirm.
+func partnersIdea(_ plan: Plan, myID: String?, partnerName: String?) -> String? {
+    guard plan.isTentative, let createdBy = plan.createdBy, createdBy != myID, let partnerName else { return nil }
+    return "\(partnerName)’s idea"
 }
-#endif
+
+// MARK: - Server
+
+private let plansURL = "https://hongyeon-api.onrender.com/plans"
+
+private func decodePlan(_ json: [String: Any]) -> Plan? {
+    guard let id = json["id"] as? String, let title = json["title"] as? String,
+          let kind = (json["kind"] as? String).flatMap(PlanKind.init(rawValue:)),
+          let start = json["start"] as? String else { return nil }
+    return Plan(id: id, title: title, kind: kind, start: start, end: json["end"] as? String,
+                place: json["place"] as? String, note: json["note"] as? String,
+                isTentative: json["tentative"] as? Bool ?? false, createdBy: json["created_by"] as? String)
+}
+
+private func authorizedRequest(_ url: String, method: String) -> URLRequest? {
+    guard let token = SessionStore.load(), let url = URL(string: url) else { return nil }
+    var request = URLRequest(url: url)
+    request.httpMethod = method
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    return request
+}
+
+// The couple's plans, or nil if the request failed (so the app keeps what it has).
+func fetchPlans() async -> [Plan]? {
+    guard let request = authorizedRequest(plansURL, method: "GET") else { return nil }
+    do {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = json["plans"] as? [[String: Any]] else { return nil }
+        return list.compactMap(decodePlan)
+    } catch {
+        print("Loading plans failed: \(error.localizedDescription)")
+        return nil
+    }
+}
+
+// Adds a new plan or saves changes to one; returns the plan as the server stored it.
+func sendPlan(_ plan: Plan, isNew: Bool) async -> Plan? {
+    guard var request = authorizedRequest(isNew ? plansURL : "\(plansURL)/\(plan.id)", method: isNew ? "POST" : "PUT")
+    else { return nil }
+    let body: [String: Any] = [
+        "title": plan.title, "kind": plan.kind.rawValue, "start": plan.start,
+        "end": plan.end ?? NSNull(), "place": plan.place ?? NSNull(), "note": plan.note ?? NSNull(),
+        "tentative": plan.isTentative,
+    ]
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+    do {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return decodePlan(json)
+    } catch {
+        print("Saving a plan failed: \(error.localizedDescription)")
+        return nil
+    }
+}
+
+func removePlan(id: String) async -> Bool {
+    guard let request = authorizedRequest("\(plansURL)/\(id)", method: "DELETE") else { return false }
+    do {
+        let (_, response) = try await URLSession.shared.data(for: request)
+        return (response as? HTTPURLResponse)?.statusCode == 200
+    } catch {
+        print("Deleting a plan failed: \(error.localizedDescription)")
+        return false
+    }
+}

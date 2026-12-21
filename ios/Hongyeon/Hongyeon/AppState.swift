@@ -41,18 +41,23 @@ class AppState: ObservableObject {
     @Published var sharingPaused = false // I've paused sharing my location
     @Published var incomingNudge: IncomingNudge? // plays the heart jar once, then cleared
     @Published var plans: [Plan] = []
+    @Published var myID: String?
 
-    // Only on this phone until the server side is built.
-    func savePlan(_ plan: Plan) {
-        if let index = plans.firstIndex(where: { $0.id == plan.id }) {
-            plans[index] = plan
+    // Saves on the server first, then updates the list here. Returns whether it worked.
+    func savePlan(_ plan: Plan, isNew: Bool) async -> Bool {
+        guard let saved = await sendPlan(plan, isNew: isNew) else { return false }
+        if let index = plans.firstIndex(where: { $0.id == saved.id }) {
+            plans[index] = saved
         } else {
-            plans.append(plan)
+            plans.append(saved)
         }
+        return true
     }
 
-    func deletePlan(_ plan: Plan) {
+    func deletePlan(_ plan: Plan) async -> Bool {
+        guard await removePlan(id: plan.id) else { return false }
         plans.removeAll { $0.id == plan.id }
+        return true
     }
 
     // Hearts arriving while a jar is still on screen fly into that same jar.
@@ -88,6 +93,7 @@ class AppState: ObservableObject {
                 let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
                 let paired = json?["paired"] as? Bool ?? false
                 let hasName = json?["display_name"] is String
+                myID = json?["id"] as? String
                 displayName = json?["display_name"] as? String
                 partnerName = json?["partner_name"] as? String
                 anniversary = json?["anniversary"] as? String
@@ -107,6 +113,13 @@ class AppState: ObservableObject {
                 }
 
                 await saveDraftAnniversary(accountHasOne: json?["anniversary"] is String, paired: paired)
+
+                // A failed load keeps the plans we have rather than emptying Home.
+                if paired {
+                    plans = await fetchPlans() ?? plans
+                } else {
+                    plans = []
+                }
             } else {
                 keepStatusOrMarkUnreachable()
             }

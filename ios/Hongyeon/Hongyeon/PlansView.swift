@@ -144,7 +144,9 @@ struct PlansView: View {
                     Text(plan.title)
                         .font(Theme.taglineFont)
                         .foregroundColor(Theme.textPrimary)
-                    Text(([plan.place].compactMap { $0 } + [planDateText(plan)]).joined(separator: " · "))
+                    Text(([plan.place].compactMap { $0 } + [planDateText(plan)]
+                          + [partnersIdea(plan, myID: appState.myID, partnerName: appState.partnerName)].compactMap { $0 })
+                        .joined(separator: " · "))
                         .font(Theme.captionFont)
                         .foregroundColor(Theme.textSecondary)
                 }

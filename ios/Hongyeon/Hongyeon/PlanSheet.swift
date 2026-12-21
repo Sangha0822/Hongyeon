@@ -10,6 +10,9 @@ struct PlanSheet: View {
     let plan: Plan? // nil when adding
 
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var appState = AppState.shared
+    @State private var isSaving = false
+    @State private var showsError = false
     @State private var kind: PlanKind
     @State private var title: String
     @State private var place: String
@@ -57,6 +60,10 @@ struct PlanSheet: View {
                         .font(Theme.displayFont)
                         .foregroundColor(Theme.textPrimary)
 
+                    if let plan, let idea = partnersIdea(plan, myID: appState.myID, partnerName: appState.partnerName) {
+                        confirmCard(idea)
+                    }
+
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         ForEach(PlanKind.allCases, id: \.self) { option in
                             kindPill(option)
@@ -84,11 +91,17 @@ struct PlanSheet: View {
                         .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
 
+                    if showsError {
+                        Text("Couldn’t reach Hongyeon. Please try again.")
+                            .font(Theme.captionFont)
+                            .foregroundColor(Theme.accent)
+                    }
+
                     if let plan {
                         Button("Delete plan", role: .destructive) {
-                            AppState.shared.deletePlan(plan)
-                            dismiss()
+                            run { await appState.deletePlan(plan) }
                         }
+                        .disabled(isSaving)
                         .font(Theme.bodyFont.weight(.semibold))
                         .foregroundColor(Theme.accent)
                         .frame(minHeight: 44)
@@ -102,9 +115,9 @@ struct PlanSheet: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .safeAreaInset(edge: .bottom) {
-            Button("Save", action: save)
+            Button(isSaving ? "Saving…" : "Save") { save() }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(cleaned(title, max: 40).isEmpty)
+                .disabled(cleaned(title, max: 40).isEmpty || isSaving)
                 .padding(.horizontal, 32)
                 .padding(.bottom, 8)
                 .background(Theme.background)
@@ -148,13 +161,51 @@ struct PlanSheet: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
+    // My partner suggested this as a maybe: one tap says yes.
+    private func confirmCard(_ idea: String) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(idea)
+                    .font(Theme.bodyFont.weight(.semibold))
+                    .foregroundColor(Theme.textPrimary)
+                Text("Not sure yet")
+                    .font(Theme.captionFont)
+                    .foregroundColor(Theme.textSecondary)
+            }
+            Spacer(minLength: 8)
+            Button("Sounds good ♡") {
+                isTentative = false
+                save()
+            }
+            .buttonStyle(PillButtonStyle())
+            .disabled(isSaving)
+        }
+        .padding(14)
+        .background(Theme.blossom.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.accent.opacity(0.3), lineWidth: 1))
+    }
+
     private func save() {
         let place = cleaned(place, max: 40)
         let note = cleaned(note, max: 200)
-        AppState.shared.savePlan(Plan(id: plan?.id ?? UUID().uuidString, title: cleaned(title, max: 40), kind: kind,
-                                      start: start, end: end, place: place.isEmpty ? nil : place,
-                                      note: note.isEmpty ? nil : note, isTentative: isTentative))
-        dismiss()
+        let edited = Plan(id: plan?.id ?? "", title: cleaned(title, max: 40), kind: kind, start: start, end: end,
+                          place: place.isEmpty ? nil : place, note: note.isEmpty ? nil : note,
+                          isTentative: isTentative, createdBy: plan?.createdBy)
+        run { await appState.savePlan(edited, isNew: plan == nil) }
+    }
+
+    // Saves or deletes on the server; closes on success, otherwise says so and stays open.
+    private func run(_ action: @escaping () async -> Bool) {
+        isSaving = true
+        showsError = false
+        Task {
+            if await action() {
+                dismiss()
+            } else {
+                showsError = true
+            }
+            isSaving = false
+        }
     }
 }
 
