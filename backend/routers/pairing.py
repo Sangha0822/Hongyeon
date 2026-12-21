@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from database import async_session
 from models import User, PairingCode
 from push import send_silent_push
+from couples import end_couple, start_couple
 from dependencies import get_current_user
 
 
@@ -90,13 +91,7 @@ async def join_pairing_code(request: JoinPairingRequest, current_user: User = De
             raise join_error("partner_already_paired", "This pairing code's creator is already paired")
 
         joiner = await session.get(User, current_user.id)
-        creator.partner_id = joiner.id
-        joiner.partner_id = creator.id
-
-        # The couple shares one date: the creator's if they gave one, otherwise the joiner's.
-        couple_anniversary = creator.anniversary or joiner.anniversary
-        creator.anniversary = couple_anniversary
-        joiner.anniversary = couple_anniversary
+        await start_couple(session, creator=creator, joiner=joiner)
 
         creator_token = creator.apns_token
         creator_environment = creator.apns_environment
@@ -122,12 +117,11 @@ async def unpair(current_user: User = Depends(get_current_user)):
         partner_token = partner.apns_token if partner is not None else None
         partner_environment = partner.apns_environment if partner is not None else None
         partner_id = partner.id if partner is not None else None
+        # The couple's plans and date wait 30 days, in case the same two pair again.
+        await end_couple(session, user)
         user.partner_id = None
-        # The date was this couple's; keeping it would carry it into either person's next pairing.
-        user.anniversary = None
         if partner is not None:
             partner.partner_id = None
-            partner.anniversary = None
 
         await session.commit()
 

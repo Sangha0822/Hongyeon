@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import Float, DateTime, Date, Integer
+from sqlalchemy import Boolean, Float, DateTime, Date, Integer, UniqueConstraint
 from datetime import datetime, date
 import uuid
 from sqlalchemy import String, ForeignKey, Uuid
@@ -27,7 +27,7 @@ class User(Base):
     apns_token: Mapped[str | None] = mapped_column(String, nullable=True)
     display_name: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # A calendar day with no time zone, so both partners read the same date wherever they are.
-    # Before pairing it is this person's own answer; pairing writes the couple's date to both rows.
+    # Only this person's own answer before pairing; pairing moves it onto the couple.
     anniversary: Mapped[date | None] = mapped_column(Date, nullable=True)
     # Apple's long-lived token for this account, kept only so it can be revoked on deletion.
     # Useless on its own: using it needs the private key that lives in .env / Render.
@@ -48,3 +48,33 @@ class PairingCode(Base):
     creator_id: Mapped[uuid.UUID] = mapped_column(Uuid,ForeignKey("users.id"))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
+
+class Couple(Base):
+    """Two people while paired, and for 30 days after they disconnect, so pairing the same two
+    accounts again brings back what they shared. The ids are stored lower first, so each pair
+    of people has exactly one row."""
+    __tablename__ = "couples"
+    __table_args__ = (UniqueConstraint("user_a_id", "user_b_id"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_a_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    user_b_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    anniversary: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # None while together; set on disconnect, and the couple is deleted 30 days later.
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class Plan(Base):
+    """Something a couple has planned, on calendar days (no times, so both partners' phones
+    agree whatever their time zones). Deleted with its couple."""
+    __tablename__ = "plans"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    couple_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("couples.id", ondelete="CASCADE"), index=True)
+    created_by: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    title: Mapped[str] = mapped_column(String(40))
+    kind: Mapped[str] = mapped_column(String(20))  # meetup, call, special_day or other
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    place: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    is_tentative: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

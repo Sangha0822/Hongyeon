@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 
 from database import async_session
 from models import LocationState, PairingCode, User
-from helpers import auth, pair, reload
+from helpers import anniversary_seen_by, auth, pair, reload
 
 
 async def _count(model, **filters):
@@ -50,7 +50,7 @@ async def test_deleting_while_paired_frees_the_partner_and_pushes_them(client, m
 
     jamie_now = await reload(jamie)
     assert jamie_now.partner_id is None
-    assert jamie_now.anniversary is None  # the date belonged to the couple
+    assert await anniversary_seen_by(client, jamie) is None  # the date belonged to the couple
     assert await _count(LocationState, user_id=jamie.id) == 1  # their own data stays
     assert apns.sent == ["jamie-phone"]
     # The partner's account keeps working and can pair again.

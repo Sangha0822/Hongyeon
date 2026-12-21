@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
 
-from helpers import auth, pair, reload
+from helpers import anniversary_seen_by, auth, pair, reload
 
 
 async def test_me_for_a_new_unpaired_user(client, make_user):
@@ -86,8 +86,8 @@ async def test_anniversary_set_while_paired_updates_both_and_pushes_the_partner(
 
     response = await client.put("/me/anniversary", headers=auth(mina), json={"anniversary": "2024-02-14"})
     assert response.status_code == 200
-    assert (await reload(mina)).anniversary == date(2024, 2, 14)
-    assert (await reload(jamie)).anniversary == date(2024, 2, 14)
+    assert await anniversary_seen_by(client, mina) == "2024-02-14"
+    assert await anniversary_seen_by(client, jamie) == "2024-02-14"
     assert apns.sent == ["jamie-phone"]
 
 
@@ -96,5 +96,5 @@ async def test_anniversary_set_while_unpaired_changes_only_your_row(client, make
     jamie = await make_user(apns_token="jamie-phone")
 
     await client.put("/me/anniversary", headers=auth(mina), json={"anniversary": "2024-02-14"})
-    assert (await reload(jamie)).anniversary is None
+    assert await anniversary_seen_by(client, jamie) is None
     assert apns.sent == []

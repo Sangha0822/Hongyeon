@@ -5,7 +5,7 @@ from sqlalchemy import select
 from database import async_session
 from models import PairingCode
 from routers.pairing import CODE_ALPHABET
-from helpers import auth, pair, reload
+from helpers import anniversary_seen_by, auth, pair, reload
 
 
 async def _codes():
@@ -140,19 +140,19 @@ async def test_join_when_the_creator_is_already_paired_says_partner_already_pair
 async def _join_and_read_dates(client, creator, joiner):
     code = (await client.post("/pairing/create", headers=auth(creator))).json()["code"]
     await client.post("/pairing/join", headers=auth(joiner), json={"code": code})
-    return (await reload(creator)).anniversary, (await reload(joiner)).anniversary
+    return await anniversary_seen_by(client, creator), await anniversary_seen_by(client, joiner)
 
 
 async def test_join_keeps_the_creators_date_when_both_gave_one(client, make_user):
     creator = await make_user(anniversary=date(2022, 5, 1))
     joiner = await make_user(anniversary=date(2023, 9, 9))
-    assert await _join_and_read_dates(client, creator, joiner) == (date(2022, 5, 1), date(2022, 5, 1))
+    assert await _join_and_read_dates(client, creator, joiner) == ("2022-05-01", "2022-05-01")
 
 
 async def test_join_uses_the_joiners_date_when_the_creator_skipped(client, make_user):
     creator = await make_user()
     joiner = await make_user(anniversary=date(2023, 9, 9))
-    assert await _join_and_read_dates(client, creator, joiner) == (date(2023, 9, 9), date(2023, 9, 9))
+    assert await _join_and_read_dates(client, creator, joiner) == ("2023-09-09", "2023-09-09")
 
 
 async def test_join_leaves_no_date_when_neither_gave_one(client, make_user):
@@ -170,9 +170,9 @@ async def test_unpair_clears_both_partners_and_the_couple_date_and_pushes_the_pa
 
     response = await client.post("/pairing/unpair", headers=auth(mina))
     assert response.json() == {"unpaired": True}
-    for user in [await reload(mina), await reload(jamie)]:
-        assert user.partner_id is None
-        assert user.anniversary is None
+    for user in [mina, jamie]:
+        assert (await reload(user)).partner_id is None
+        assert await anniversary_seen_by(client, user) is None
     assert apns.sent == ["jamie-phone"]
 
 

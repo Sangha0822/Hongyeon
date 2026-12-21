@@ -7,6 +7,7 @@ from models import LocationState, PairingCode, User
 from auth import verify_apple_identity_token, verify_google_identity_token, create_session_token
 from dependencies import get_current_user
 from push import send_silent_push
+from couples import current_couple, delete_couples_of
 from apple_tokens import exchange_code_for_refresh_token, revoke_refresh_token
 
 router = APIRouter()
@@ -75,13 +76,16 @@ async def read_me(current_user: User = Depends(get_current_user)):
     # The partner's name, for screens that show both of you. Only the name is shared,
     # nothing else about the partner's account.
     partner_name = None
+    anniversary = current_user.anniversary  # my own answer while unpaired
     if current_user.partner_id is not None:
         async with async_session() as session:
             partner = await session.get(User, current_user.partner_id)
             if partner is not None:
                 partner_name = partner.display_name
+            couple = await current_couple(session, current_user)
+            anniversary = couple.anniversary if couple is not None else None
 
-    return {"id": str(current_user.id), "email": current_user.email, "auth_provider": current_user.auth_provider, "paired": paired_bool, "display_name": current_user.display_name, "partner_name": partner_name, "anniversary": current_user.anniversary.isoformat() if current_user.anniversary else None, "sharing_paused": current_user.sharing_paused_at is not None}
+    return {"id": str(current_user.id), "email": current_user.email, "auth_provider": current_user.auth_provider, "paired": paired_bool, "display_name": current_user.display_name, "partner_name": partner_name, "anniversary": anniversary.isoformat() if anniversary else None, "sharing_paused": current_user.sharing_paused_at is not None}
 
 class NameRequest(BaseModel):
     display_name: str
@@ -115,12 +119,13 @@ async def update_anniversary(request: AnniversaryRequest, current_user: User = D
     partner = None
     async with async_session() as session:
         user = await session.get(User, current_user.id)
-        user.anniversary = request.anniversary
-        # The date belongs to the couple: both rows change in one commit, so they can't disagree.
-        if user.partner_id is not None:
+        # Paired, the date belongs to the couple, so both partners read the same one.
+        couple = await current_couple(session, user)
+        if couple is not None:
+            couple.anniversary = request.anniversary
             partner = await session.get(User, user.partner_id)
-            if partner is not None:
-                partner.anniversary = request.anniversary
+        else:
+            user.anniversary = request.anniversary
         await session.commit()
 
     # Sent after the commit, so the partner's phone refreshes into the saved date.
@@ -164,13 +169,15 @@ async def delete_account(current_user: User = Depends(get_current_user)):
         user = await session.get(User, current_user.id)
         apple_refresh_token = user.apple_refresh_token
 
-        # Free the partner first, the same way unpair does: their row points at this one,
-        # and the couple's date has no meaning once the couple is gone.
+        # Free the partner first, the same way unpair does: their row points at this one.
         if user.partner_id is not None:
             partner = await session.get(User, user.partner_id)
             if partner is not None:
                 partner.partner_id = None
-                partner.anniversary = None
+
+        # Every couple this person was part of goes now, with its plans and date: deleting an
+        # account deletes, with no 30-day wait.
+        await delete_couples_of(session, user.id)
 
         # Everything else that points at this user goes before the user row itself;
         # Postgres refuses to delete a row that other rows still reference.
