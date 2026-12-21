@@ -119,3 +119,40 @@ async def test_bad_plans_are_rejected(client, make_user, change):
 
 async def test_plans_need_a_signed_in_user(client):
     assert (await client.get("/plans")).status_code in (401, 403)
+
+
+async def test_a_maybe_plan_remembers_who_marked_it(client, make_user):
+    alex, _ = await couple(make_user)
+    plan = (await add(client, alex, {**SEOUL, "tentative": True})).json()
+    assert plan["tentative_by"] == str(alex.id)
+
+
+async def test_confirming_clears_who_marked_it(client, make_user):
+    alex, mina = await couple(make_user)
+    plan = (await add(client, alex, {**SEOUL, "tentative": True})).json()
+
+    confirmed = (await client.put(f"/plans/{plan['id']}", headers=auth(mina), json=SEOUL)).json()
+
+    assert confirmed["tentative_by"] is None
+
+
+async def test_marking_it_maybe_again_makes_it_my_idea_to_confirm(client, make_user):
+    # Alex adds a maybe, Mina confirms, then Mina has second thoughts: now Alex confirms.
+    alex, mina = await couple(make_user)
+    plan = (await add(client, alex, {**SEOUL, "tentative": True})).json()
+    await client.put(f"/plans/{plan['id']}", headers=auth(mina), json=SEOUL)
+
+    again = (await client.put(f"/plans/{plan['id']}", headers=auth(mina), json={**SEOUL, "tentative": True})).json()
+
+    assert again["tentative_by"] == str(mina.id)
+    assert again["created_by"] == str(alex.id)
+
+
+async def test_editing_a_maybe_plan_keeps_who_marked_it(client, make_user):
+    alex, mina = await couple(make_user)
+    plan = (await add(client, alex, {**SEOUL, "tentative": True})).json()
+
+    edited = (await client.put(f"/plans/{plan['id']}", headers=auth(mina),
+                               json={**SEOUL, "title": "Seoul, maybe", "tentative": True})).json()
+
+    assert edited["tentative_by"] == str(alex.id)
