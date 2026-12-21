@@ -17,6 +17,27 @@ enum AccountStatus {
     case unreachable  // couldn't reach the server, and there's no earlier answer
 }
 
+// What /me said, boiled down to what decides the screen.
+enum MeResponse: Equatable {
+    case ok(paired: Bool, hasName: Bool)
+    case signedOut // no saved session, or the server rejected it (401)
+    case failed    // no connection, or the server answered with something else
+}
+
+// Which screen the app shows after asking the server who I am. A failure never signs anyone out
+// or moves them: only a launch with no earlier answer shows "couldn't reach Hongyeon".
+func nextStatus(after response: MeResponse, current: AccountStatus) -> AccountStatus {
+    switch response {
+    case .ok(let paired, let hasName):
+        guard hasName else { return .needsName }
+        return paired ? .paired : .unpaired
+    case .signedOut:
+        return .signedOut
+    case .failed:
+        return current == .checking ? .unreachable : current
+    }
+}
+
 // Set while this phone's account is paired, so a later "unpaired" that this phone didn't ask for
 // can be recognised as the partner disconnecting, even across app launches.
 let wasPairedKey = "wasPaired"
@@ -71,7 +92,7 @@ class AppState: ObservableObject {
 
     func refresh() async {
         guard let token = SessionStore.load() else {
-            status = .signedOut
+            status = nextStatus(after: .signedOut, current: status)
             notePairingChange()
             print("AppState refreshed: signedOut (no token)")
             return
@@ -88,7 +109,7 @@ class AppState: ObservableObject {
             if statusCode == 401 {
                 // The saved session expired or is invalid - sign out instead of pretending.
                 SessionStore.clear()
-                status = .signedOut
+                status = nextStatus(after: .signedOut, current: status)
             } else if statusCode == 200 {
                 let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
                 let paired = json?["paired"] as? Bool ?? false
@@ -100,17 +121,16 @@ class AppState: ObservableObject {
                 sharingPaused = json?["sharing_paused"] as? Bool ?? false
                 let draftName = UserDefaults.standard.string(forKey: draftNameKey) ?? ""
 
+                var named = hasName
                 if hasName {
                     // Never overwrite a name the account already has; the draft is just dropped.
                     UserDefaults.standard.removeObject(forKey: draftNameKey)
-                    status = paired ? .paired : .unpaired
                 } else if !draftName.isEmpty, await saveName(draftName) {
                     // A new user: the name typed before sign-in is now on the account.
                     UserDefaults.standard.removeObject(forKey: draftNameKey)
-                    status = paired ? .paired : .unpaired
-                } else {
-                    status = .needsName
+                    named = true
                 }
+                status = nextStatus(after: .ok(paired: paired, hasName: named), current: status)
 
                 await saveDraftAnniversary(accountHasOne: json?["anniversary"] is String, paired: paired)
 
@@ -121,11 +141,11 @@ class AppState: ObservableObject {
                     plans = []
                 }
             } else {
-                keepStatusOrMarkUnreachable()
+                status = nextStatus(after: .failed, current: status)
             }
         } catch {
             print("Failed to refresh app state: \(error.localizedDescription)")
-            keepStatusOrMarkUnreachable()
+            status = nextStatus(after: .failed, current: status)
         }
         notePairingChange()
         print("AppState refreshed: \(status)")
@@ -170,9 +190,5 @@ class AppState: ObservableObject {
 
     // One failed request shouldn't replace an answer we already have
     // (e.g. a silent push waking the app with a weak connection).
-    private func keepStatusOrMarkUnreachable() {
-        if status == .checking {
-            status = .unreachable
-        }
-    }
+
 }
