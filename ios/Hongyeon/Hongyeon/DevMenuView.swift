@@ -15,20 +15,12 @@ struct DevMenuView: View {
     @StateObject private var locationManager = LocationManager.shared
     @State private var freshnessLog: [String] = []
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(planFormStyleKey) private var planForm: PlanFormStyle = .card
 
     var body: some View {
         VStack(spacing: 20) {
             Button("Show the Connected page again") {
                 AppState.shared.justConnected = true
             }
-
-            Picker("Plan form", selection: $planForm) {
-                Text("Card").tag(PlanFormStyle.card)
-                Text("Big date").tag(PlanFormStyle.bigDate)
-                Text("Steps").tag(PlanFormStyle.steps)
-            }
-            .pickerStyle(.segmented)
 
             // Plays it as if my partner had just sent 7, once this menu has closed.
             Button("Play heart shower") {

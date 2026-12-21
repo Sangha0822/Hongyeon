@@ -5,14 +5,7 @@
 
 import SwiftUI
 
-// Candidates for the add/edit plan form, switched in the dev menu while I compare them (#199).
-enum PlanFormStyle: String, CaseIterable {
-    case card, bigDate, steps
-}
-
-let planFormStyleKey = "planFormStyle"
-
-// Adds a plan, or edits or deletes one.
+// Adds a plan one question at a time, or edits one with the same questions on one page.
 struct PlanSheet: View {
     let plan: Plan? // nil when adding
 
@@ -28,9 +21,7 @@ struct PlanSheet: View {
     @State private var end: String?
     @State private var isTentative: Bool
     @State private var note: String
-    @State private var showsCalendar: Bool
     @State private var step = 0 // one question at a time
-    @AppStorage(planFormStyleKey) private var style: PlanFormStyle = .card
 
     init(plan: Plan?) {
         self.plan = plan
@@ -41,7 +32,6 @@ struct PlanSheet: View {
         _end = State(initialValue: plan?.end)
         _isTentative = State(initialValue: plan?.isTentative ?? false)
         _note = State(initialValue: plan?.note ?? "")
-        _showsCalendar = State(initialValue: plan == nil) // a new plan needs days first
     }
 
     private func cleaned(_ text: String, max: Int) -> String {
@@ -61,8 +51,9 @@ struct PlanSheet: View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            // Step by step is only for adding; editing an existing plan uses the card.
-            if style == .steps && plan == nil {
+            // Adding asks one question per screen; editing shows the same questions on one page,
+            // so a quick fix doesn't take four screens.
+            if plan == nil {
                 stepsLayout
             } else {
                 ScrollView {
@@ -76,11 +67,7 @@ struct PlanSheet: View {
                             confirmCard(idea, plan: plan)
                         }
 
-                        if style == .bigDate {
-                            bigDateLayout
-                        } else {
-                            cardLayout
-                        }
+                        editLayout
 
                         errorAndDelete
                     }
@@ -92,7 +79,7 @@ struct PlanSheet: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if !(style == .steps && plan == nil) {
+            if plan != nil {
                 saveButton
                     .padding(.horizontal, 28)
                     .padding(.bottom, 8)
@@ -109,191 +96,32 @@ struct PlanSheet: View {
             .disabled(!canSave)
     }
 
-    // MARK: Invitation card
+    // MARK: Editing
 
-    // Like Apple Invites: the plan's own paper card on top, written as you go, then quiet rows.
-    private var cardLayout: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 12) {
-                    TextField("Name it", text: $title, axis: .vertical)
-                        .lineLimit(1...3)
-                        .font(Theme.displayFont)
-                        .foregroundColor(Theme.textPrimary)
-                    Spacer(minLength: 0)
-                    Image(systemName: kind.icon)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(Theme.accent)
-                        .frame(width: 48, height: 48)
-                        .overlay(Circle().stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])))
-                        .rotationEffect(.degrees(-10))
-                        .accessibilityHidden(true)
-                }
-                Text(start == nil ? titleExample : rangeSummary)
+    // The four questions on one page, in the same style as adding.
+    private var editLayout: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            section("What are we planning?") { kindChips }
+            section("What should we call it?") {
+                ruled { TextField(titleExample, text: $title) }
+            }
+            section("When?") {
+                Text(rangeSummary)
                     .font(Theme.handwrittenFont)
-                    .foregroundColor(start == nil ? Theme.textSecondary : Theme.accent)
-                if !cleaned(place, max: 40).isEmpty {
-                    Text(cleaned(place, max: 40).uppercased())
-                        .font(.caption.weight(.semibold))
-                        .tracking(1.5)
-                        .foregroundColor(Theme.textSecondary)
-                }
-                if isTentative {
-                    Text("MAYBE")
-                        .font(.caption2.weight(.bold))
-                        .tracking(1.5)
-                        .foregroundColor(Theme.accent)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.accent, lineWidth: 1))
-                        .rotationEffect(.degrees(-6))
-                }
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: 1))
-            .shadow(color: .black.opacity(0.06), radius: 10, y: 6)
-
-            kindChips
-
-            VStack(spacing: 0) {
-                Button {
-                    withAnimation(.snappy) { showsCalendar.toggle() }
-                } label: {
-                    row(icon: "calendar", label: "Dates") {
-                        Text(start == nil ? "Pick" : shortRange)
-                            .foregroundColor(start == nil ? Theme.accent : Theme.textSecondary)
-                        Image(systemName: "chevron.down")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundColor(Theme.textSecondary)
-                            .rotationEffect(.degrees(showsCalendar ? 180 : 0))
-                    }
-                }
-                .buttonStyle(.plain)
-
-                if showsCalendar {
-                    RangeCalendar(start: $start, end: $end)
-                        .padding(.vertical, 8)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-
-                divider
-                row(icon: "mappin", label: "Place") {
-                    TextField("Optional", text: $place)
-                        .multilineTextAlignment(.trailing)
-                }
-                divider
-                row(icon: "questionmark.circle", label: "Not sure yet") {
-                    Toggle("", isOn: $isTentative)
-                        .labelsHidden()
-                        .tint(Theme.accent)
-                }
-                divider
-                HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    Image(systemName: "pencil")
-                        .foregroundColor(Theme.accent)
-                        .frame(width: 22)
-                    TextField("Add a note…", text: $note, axis: .vertical)
-                        .lineLimit(1...5)
-                }
-                .font(Theme.bodyFont)
-                .padding(.vertical, 14)
-            }
-        }
-    }
-
-    private func row(icon: String, label: String, @ViewBuilder trailing: () -> some View) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .foregroundColor(Theme.accent)
-                .frame(width: 22)
-            Text(label)
-                .foregroundColor(Theme.textPrimary)
-            Spacer(minLength: 12)
-            trailing()
-        }
-        .font(Theme.bodyFont)
-        .frame(minHeight: 52)
-        .contentShape(Rectangle())
-    }
-
-    private var divider: some View {
-        Rectangle().fill(Theme.line).frame(height: 1)
-    }
-
-    // MARK: Big date header
-
-    // Like Canopi and Partiful: the days in big serif at the top, the rest on notebook lines.
-    private var bigDateLayout: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            dateHeader
-
-            TextField("Name it, \(titleExample)", text: $title, axis: .vertical)
-                .lineLimit(1...3)
-                .font(Theme.displayFont)
-                .foregroundColor(Theme.textPrimary)
-
-            kindChips
-
-            RangeCalendar(start: $start, end: $end)
-
-            ruled {
-                TextField("Place (optional)", text: $place)
-            }
-            ruled {
-                TextField("A note (optional)", text: $note, axis: .vertical)
-                    .lineLimit(1...5)
-            }
-            Toggle("Not sure yet", isOn: $isTentative)
-                .font(Theme.bodyFont)
-                .foregroundColor(Theme.textPrimary)
-                .tint(Theme.accent)
-        }
-    }
-
-    // "20 → 27" in big serif, "DECEMBER · 8 days" under it.
-    private var dateHeader: some View {
-        let first = start.flatMap { anniversaryFormatter.date(from: $0) }
-        let last = end.flatMap { anniversaryFormatter.date(from: $0) }
-
-        return VStack(alignment: .leading, spacing: 2) {
-            if let first {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(first.formatted(.dateTime.day()))
-                    if let last {
-                        Text("→")
-                            .font(.custom("CormorantGaramond-Medium", size: 36))
-                            .foregroundColor(Theme.accent)
-                        Text(last.formatted(.dateTime.day()))
-                    }
-                }
-                .font(.custom("CormorantGaramond-Medium", size: 64))
-                .foregroundColor(Theme.textPrimary)
-
-                Text(monthLine(first, last))
-                    .font(Theme.captionFont.weight(.semibold))
-                    .tracking(2)
                     .foregroundColor(Theme.accent)
-            } else {
-                Text("When?")
-                    .font(.custom("CormorantGaramond-Medium", size: 64))
-                    .foregroundColor(Theme.textSecondary.opacity(0.5))
-                Text("TAP THE FIRST DAY BELOW")
-                    .font(Theme.captionFont.weight(.semibold))
-                    .tracking(2)
-                    .foregroundColor(Theme.textSecondary)
+                RangeCalendar(start: $start, end: $end)
             }
+            section("Anything else?") { details }
         }
-        .accessibilityElement(children: .combine)
     }
 
-    private func monthLine(_ first: Date, _ last: Date?) -> String {
-        let month = first.formatted(.dateTime.month(.wide)).uppercased()
-        guard let last else { return month }
-        let lastMonth = last.formatted(.dateTime.month(.wide)).uppercased()
-        let days = (phoneCalendar().dateComponents([.day], from: first, to: last).day ?? 0) + 1
-        return (lastMonth == month ? month : "\(month) → \(lastMonth)") + " · \(days) DAYS"
+    private func section(_ question: String, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(question)
+                .font(Theme.taglineFont)
+                .foregroundColor(Theme.textPrimary)
+            content()
+        }
     }
 
     // A field written on a notebook line instead of in a box.
@@ -439,6 +267,12 @@ struct PlanSheet: View {
     private var detailsStep: some View {
         VStack(alignment: .leading, spacing: 20) {
             question("Anything\nelse?")
+            details
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 20) {
             ruled { TextField("Place (optional)", text: $place) }
             ruled {
                 TextField("A note (optional)", text: $note, axis: .vertical)
@@ -505,12 +339,6 @@ struct PlanSheet: View {
             .frame(minHeight: 44)
             .padding(.top, 8)
         }
-    }
-
-    // "Dec 20 – 27", for the Dates row.
-    private var shortRange: String {
-        guard let start else { return "" }
-        return planDateText(Plan(id: "", title: "", kind: kind, start: start, end: end))
     }
 
     // "Dec 20 → Dec 27 · 8 days", or a hint while only one day is picked.
