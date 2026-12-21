@@ -25,8 +25,8 @@ Connected, Location, Always location. Pages where you type or pick are left-alig
 Skip in a top bar: Name, Anniversary, Enter code. The onboarding progress bar is always centred, on
 every page, so it's easy to spot.
 
-**Navigation.** After pairing, the app has a floating glass tab bar: **Home | Compass**. Diary
-and Photos become the third and fourth tabs after launch. Settings is the gear on Home.
+**Navigation.** After pairing, the app has a floating glass tab bar: **Home | Plans | Compass**.
+Diary and Photos come after launch. Settings is the gear on Home.
 
 ## Pages
 
@@ -93,15 +93,29 @@ references are iOS.
 ### After pairing
 
 - **Home (HC): your dates on the thread.** Both names in Caveat with the gear. A red thread runs
-  down the page with dates hanging on it: today ("Day 275 together"), the next meetup ("In 18
-  days · You meet"), the next milestone ("In 25 days · Day 300"), and the anniversary ("Mar 14 ·
-  One year"). Each date only appears once its data exists. A round red heart button ("Thinking
+  down the page with dates hanging on it: today ("Day 275 together"), our next three plans on
+  their kind's icon ("In 18 days · Winter in Seoul · Seoul · Dec 20 – 27"), the next milestone
+  ("In 25 days · Day 300"), and the anniversary ("Mar 14 · One year"), ending with "See all
+  plans ›". Each date only appears once its data exists. The top of Home is kept free for couple
+  photos when the photo wall arrives. A round red heart button ("Thinking
   of you") sits at the bottom right, above the tab bar: tap it as often as you like and the taps
   go out together as one nudge. Until notifications are allowed, a card at the top shows a paper
   copy of a nudge ("Alex sent you 12 hearts ♡") with Turn on. The photo wall after launch can hang on the same thread. From Canopi
   and Deepstash. If someone kept "While Using" when asked for "Always", a slim note at the top
   ("Updates only while Hongyeon is open · Turn on Always") opens Settings and goes away once
   Always is on; Compass shows the fuller card.
+- **Plans tab.** "Plans" with a +, and Next | Past. Next starts with the next meetup as a paper
+  ticket ("ALEX ✈ MINA", the title and place, FROM / TO, and a torn-off stub counting down "18
+  DAYS", "TODAY", "DAY 3 OF 8"), from Delta and Apple Wallet. Then every other plan as a row: its
+  kind's icon (✈ we meet, 📞 video date, 🎁 special day, ✦ other), when, the title, the place and
+  days. A "not sure yet" plan is faded with "maybe"; when my partner marked it, it says "Mina's
+  idea" and has a small heart I tap to say yes. Past lists finished plans, newest first. From
+  Booking, Marriott and Mozi.
+- **Adding a plan.** One question per screen with the onboarding progress bar: What are we
+  planning? (four cards with hints) → What should we call it? (handwriting on a notebook line) →
+  When? (a month calendar: tap the first day, then the last, like flight apps; Polarsteps,
+  Airbnb) → Anything else? (place, note, not sure yet). Editing shows the same four questions
+  on one page. Deleting asks first.
 - **Compass tab.** "Which way to *name*", a paper compass whose needle points at your partner
   with their initial at the tip, the distance as a big serif number, and "Updated 12 min ago ·
   Refresh". Never imply the location is live. From Lumy and Slopes. A quiet "Pause sharing"

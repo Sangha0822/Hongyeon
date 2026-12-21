@@ -16,8 +16,8 @@ The "Always" permission is in, and every page has a chosen layout (`docs/design.
 Home is now our dates on a red thread, with the compass on its own tab.
 v1.0 builds for iPhone only.
 Every page is rebuilt in the new design (#142).
-Pause sharing (#197) and the nudge (#198) are in.
-**Next up: v1.0 step 8 — the next meetup countdown (#199).**
+Pause sharing (#197), the nudge (#198) and shared plans (#199) are in.
+**Next up: v1.0 step 9 — the iPhone home-screen widget (#200).**
 
 ---
 
@@ -109,10 +109,13 @@ Partner A's phone moves
 | `users` | `id`, `auth_provider`, `provider_subject`, `email`, `partner_id`, `display_name`, `anniversary`, `apns_token`, `apns_environment`, `apple_refresh_token`, `sharing_paused_at`, `last_nudge_at`, `unseen_hearts` | Account, couple link, push routing, the Apple token revoked on deletion, when sharing was paused, and the nudge's gap and waiting hearts |
 | `pairing_codes` | `code`, `creator_id`, `expires_at` | Invite codes, valid 24 hours |
 | `location_states` | `user_id` (PK), `lat`, `lng`, `updated_at` | **Overwrites itself.** Only the current location — no history |
+| `couples` | `id`, `user_a_id`, `user_b_id` (unique pair, lower id first), `anniversary`, `created_at`, `ended_at` | The two of us while paired, and 30 days after a disconnect so the same pair can get it back; a daily cleanup deletes it after that |
+| `plans` | `id`, `couple_id` (cascade), `created_by`, `title`, `kind`, `start_date`, `end_date`, `place`, `note`, `is_tentative`, `tentative_by`, `created_at` | Our plans, on days (no times) |
 
-Planned additions (exact columns decided when each step starts): the next
-meetup date (v1.0); diary entries, daily photos and image
-storage outside PostgreSQL (after launch).
+`users.anniversary` holds only my own answer before pairing; pairing moves it onto the couple.
+
+Planned additions (exact columns decided when each step starts): diary entries, daily photos
+and image storage outside PostgreSQL (after launch).
 
 ---
 
@@ -163,8 +166,11 @@ storage outside PostgreSQL (after launch).
 7. ✅ **Nudge — "thinking of you" (#198).** Tap the heart on Home as often as you like; the combo
    goes out as one visible notification with a random line (#212, #214). Hearts sent while your
    partner is away add up into one heart jar when they open the app.
-8. **Next meetup countdown.** Either partner sets the date of the next meetup; both see it on
-   Home's thread ("In 18 days · You meet").
+8. ✅ **Plans together (#199).** Grew from one meetup date into shared plans: meetups, video
+   dates, special days and more, with days, a place, a note and "not sure yet" that the other
+   one confirms. A Plans tab with a ticket for the next meetup; the next three plans hang on
+   Home's thread. Plans and the anniversary belong to the couple and come back if the same two
+   reconnect within 30 days (#216, #217).
 9. **iPhone home-screen widget.** Distance, updated-ago and a red-thread visual. Needs an App
    Group so the app and widget share data. Option to decide then: a nudge button on the widget.
 10. **iOS unit tests (#150)** for the app's logic (day count, distance format, bearing, account
