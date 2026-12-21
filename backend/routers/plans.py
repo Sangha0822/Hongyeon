@@ -57,11 +57,18 @@ def plan_json(plan: Plan) -> dict:
         "place": plan.place,
         "note": plan.note,
         "tentative": plan.is_tentative,
+        "tentative_by": str(plan.tentative_by) if plan.tentative_by else None,
         "created_by": str(plan.created_by),
     }
 
 
-def apply(plan: Plan, request: PlanRequest) -> None:
+def apply(plan: Plan, request: PlanRequest, user_id: uuid.UUID) -> None:
+    # Whoever turns a plan into a maybe is the one waiting for a yes; editing a plan that's
+    # already a maybe doesn't change that.
+    if request.tentative and not plan.is_tentative:
+        plan.tentative_by = user_id
+    elif not request.tentative:
+        plan.tentative_by = None
     plan.title = request.title
     plan.kind = request.kind
     plan.start_date = request.start
@@ -108,7 +115,7 @@ async def add_plan(request: PlanRequest, current_user: User = Depends(get_curren
         if couple is None:
             raise HTTPException(status_code=409, detail="Not paired")
         plan = Plan(couple_id=couple.id, created_by=current_user.id, created_at=datetime.now(timezone.utc))
-        apply(plan, request)
+        apply(plan, request, current_user.id)
         session.add(plan)
         await session.commit()
         body = plan_json(plan)
@@ -121,7 +128,7 @@ async def add_plan(request: PlanRequest, current_user: User = Depends(get_curren
 async def edit_plan(plan_id: uuid.UUID, request: PlanRequest, current_user: User = Depends(get_current_user)):
     async with async_session() as session:
         plan = await our_plan(session, current_user, plan_id)
-        apply(plan, request)
+        apply(plan, request, current_user.id)
         await session.commit()
         body = plan_json(plan)
 

@@ -77,4 +77,6 @@ class Plan(Base):
     place: Mapped[str | None] = mapped_column(String(40), nullable=True)
     note: Mapped[str | None] = mapped_column(String(200), nullable=True)
     is_tentative: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Who marked it "not sure yet", so the other one is asked to confirm. None once confirmed.
+    tentative_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
