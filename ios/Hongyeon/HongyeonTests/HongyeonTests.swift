@@ -310,6 +310,10 @@ struct PlanListTests {
 }
 
 struct RangeTapTests {
+    @Test func firstTapWithNothingPickedSetsTheFirstDay() {
+        #expect(rangeAfterTap(start: nil, end: nil, tapped: "2026-12-20") == ("2026-12-20", nil))
+    }
+
     @Test func secondLaterTapEndsTheRange() {
         #expect(rangeAfterTap(start: "2026-12-20", end: nil, tapped: "2026-12-27") == ("2026-12-20", "2026-12-27"))
     }

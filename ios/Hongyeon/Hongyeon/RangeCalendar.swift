@@ -8,16 +8,16 @@ import SwiftUI
 // A month calendar that picks one day or a range, like flight apps: tap the first day, then the
 // last; the days between fill in. Apple's date picker only picks single dates.
 struct RangeCalendar: View {
-    @Binding var start: String // "yyyy-MM-dd"
+    @Binding var start: String? // "yyyy-MM-dd"; nil until the first tap
     @Binding var end: String?
     @State private var month: Date
 
     private let calendar = phoneCalendar()
 
-    init(start: Binding<String>, end: Binding<String?>) {
+    init(start: Binding<String?>, end: Binding<String?>) {
         _start = start
         _end = end
-        let shown = anniversaryFormatter.date(from: start.wrappedValue) ?? Date()
+        let shown = start.wrappedValue.flatMap { anniversaryFormatter.date(from: $0) } ?? Date()
         _month = State(initialValue: phoneCalendar().dateInterval(of: .month, for: shown)?.start ?? shown)
     }
 
@@ -90,7 +90,7 @@ struct RangeCalendar: View {
         let key = anniversaryFormatter.string(from: date)
         let isStart = key == start
         let isEnd = key == end
-        let isBetween = end.map { key > start && key < $0 } ?? false
+        let isBetween = start.flatMap { first in end.map { key > first && key < $0 } } ?? false
         let isToday = calendar.isDateInToday(date)
 
         return Button {

@@ -40,6 +40,7 @@ nonisolated struct Plan: Identifiable, Equatable {
     var note: String? = nil
     var isTentative = false // "not sure yet"
     var createdBy: String? = nil // the user id of whoever added it
+    var tentativeBy: String? = nil // who marked it "not sure yet"; the other one confirms
 
     var isMeetup: Bool { kind == .meetup }
 }
@@ -116,16 +117,16 @@ func planDateText(_ plan: Plan) -> String {
     return (start..<end).formatted(.interval.month(.abbreviated).day())
 }
 
-// The range calendar's rule, like flight apps: a later second tap ends the range; any other tap
-// starts a new one.
-func rangeAfterTap(start: String, end: String?, tapped: String) -> (start: String, end: String?) {
-    if end == nil && tapped > start { return (start, tapped) }
+// The range calendar's rule, like flight apps: the first tap picks the first day, a later second
+// tap ends the range, and any other tap starts again.
+func rangeAfterTap(start: String?, end: String?, tapped: String) -> (start: String?, end: String?) {
+    if let start, end == nil, tapped > start { return (start, tapped) }
     return (tapped, nil)
 }
 
-// "Mina's idea" on a maybe plan my partner added, so I know it's mine to confirm.
+// "Mina's idea" on a plan my partner marked as a maybe, so I know it's mine to confirm.
 func partnersIdea(_ plan: Plan, myID: String?, partnerName: String?) -> String? {
-    guard plan.isTentative, let createdBy = plan.createdBy, createdBy != myID, let partnerName else { return nil }
+    guard plan.isTentative, let markedBy = plan.tentativeBy, markedBy != myID, let partnerName else { return nil }
     return "\(partnerName)’s idea"
 }
 
@@ -139,7 +140,8 @@ private func decodePlan(_ json: [String: Any]) -> Plan? {
           let start = json["start"] as? String else { return nil }
     return Plan(id: id, title: title, kind: kind, start: start, end: json["end"] as? String,
                 place: json["place"] as? String, note: json["note"] as? String,
-                isTentative: json["tentative"] as? Bool ?? false, createdBy: json["created_by"] as? String)
+                isTentative: json["tentative"] as? Bool ?? false, createdBy: json["created_by"] as? String,
+                tentativeBy: json["tentative_by"] as? String)
 }
 
 private func authorizedRequest(_ url: String, method: String) -> URLRequest? {

@@ -120,44 +120,52 @@ struct PlansView: View {
         }
     }
 
-    // A plan with its kind's icon, when it is, its title, and its place and dates.
+    // A plan with its kind's icon, when it is, its title, and its place and dates. My partner's
+    // maybe plans get a heart to confirm them right here.
     private func row(_ plan: Plan, label: String?) -> some View {
-        Button {
-            editingPlan = plan
-        } label: {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: plan.kind.icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.accent)
-                    .frame(width: 36, height: 36)
-                    .background(Theme.blossom, in: Circle())
-                    .accessibilityHidden(true)
+        let idea = partnersIdea(plan, myID: appState.myID, partnerName: appState.partnerName)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    if let label {
-                        Text(label + (plan.isTentative ? " · maybe" : ""))
-                            .textCase(.uppercase)
-                            .font(Theme.captionFont.weight(.semibold))
-                            .tracking(1.5)
+        return HStack(alignment: .center, spacing: 10) {
+            Button {
+                editingPlan = plan
+            } label: {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: plan.kind.icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.accent)
+                        .frame(width: 36, height: 36)
+                        .background(Theme.blossom, in: Circle())
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let label {
+                            Text(label + (plan.isTentative ? " · maybe" : ""))
+                                .textCase(.uppercase)
+                                .font(Theme.captionFont.weight(.semibold))
+                                .tracking(1.5)
+                                .foregroundColor(Theme.textSecondary)
+                        }
+                        Text(plan.title)
+                            .font(Theme.taglineFont)
+                            .foregroundColor(Theme.textPrimary)
+                        Text(([plan.place].compactMap { $0 } + [planDateText(plan)] + [idea].compactMap { $0 })
+                            .joined(separator: " · "))
+                            .font(Theme.captionFont)
                             .foregroundColor(Theme.textSecondary)
                     }
-                    Text(plan.title)
-                        .font(Theme.taglineFont)
-                        .foregroundColor(Theme.textPrimary)
-                    Text(([plan.place].compactMap { $0 } + [planDateText(plan)]
-                          + [partnersIdea(plan, myID: appState.myID, partnerName: appState.partnerName)].compactMap { $0 })
-                        .joined(separator: " · "))
-                        .font(Theme.captionFont)
-                        .foregroundColor(Theme.textSecondary)
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .opacity(plan.isTentative ? 0.6 : 1)
+                .contentShape(Rectangle())
             }
-            .opacity(plan.isTentative ? 0.6 : 1)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Edit this plan")
+
+            if idea != nil {
+                HeartConfirmButton(plan: plan)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Edit this plan")
     }
 
     private func label(_ plan: Plan, today: Date) -> String {
