@@ -89,6 +89,21 @@ func upcomingPlans(in plans: [Plan], today: Date, skipping skippedID: String? = 
         .sorted { $0.start < $1.start }
 }
 
+// Home's thread after today: the next few plans with the next milestone and yearly anniversary,
+// soonest first. The rest of the plans are in the Plans tab.
+func threadEntries(anniversary: String?, plans: [Plan], today: Date, planLimit: Int = 3) -> [ThreadEntry] {
+    let dates = anniversary.map { upcomingThreadEntries(anniversary: $0, today: today) } ?? []
+    let planEntries: [ThreadEntry] = upcomingPlans(in: plans, today: today).prefix(planLimit).compactMap { plan in
+        guard let date = anniversaryFormatter.date(from: plan.start) else { return nil }
+        let daysAway = if case .upcoming(let days)? = planTiming(plan, today: today) { days } else { 0 }
+        return ThreadEntry(date: date, daysAway: daysAway, title: plan.title, isYearly: false, plan: plan)
+    }
+    // Plans before milestones on the same day, then by date.
+    return (planEntries + dates).enumerated()
+        .sorted { ($0.element.daysAway, $0.offset) < ($1.element.daysAway, $1.offset) }
+        .map(\.element)
+}
+
 // "Dec 20", or "Dec 20 – 27" for a multi-day plan.
 func planDateText(_ plan: Plan) -> String {
     guard let start = anniversaryFormatter.date(from: plan.start) else { return "" }

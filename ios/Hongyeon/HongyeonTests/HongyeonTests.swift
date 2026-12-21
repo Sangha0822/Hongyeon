@@ -294,6 +294,19 @@ struct PlanListTests {
     @Test func aVisitInProgressIsStillUpcoming() {
         #expect(upcomingPlans(in: [seoul, busan], today: noon("2026-12-23")) == [seoul])
     }
+
+    @Test func theNextThreePlansJoinTheThreadInDateOrder() {
+        // Dec 2, 2026 with a Mar 14, 2026 anniversary is Day 264: Day 300 is 36 days away.
+        let birthday = Plan(id: "6", title: "Birthday", kind: .specialDay, start: "2026-12-10")
+        let entries = threadEntries(anniversary: "2026-03-14", plans: [tokyo, seoul, busan, birthday, call], today: today)
+        #expect(entries.map(\.title) == ["Movie night call", "Birthday", "Winter in Seoul", "Day 300", "One year"])
+    }
+
+    @Test func plansHangOnTheThreadWithoutAnAnniversary() {
+        let entries = threadEntries(anniversary: nil, plans: [seoul, call], today: today)
+        #expect(entries.map(\.title) == ["Movie night call", "Winter in Seoul"])
+        #expect(entries.map(\.plan) == [call, seoul])
+    }
 }
 
 struct RangeTapTests {
