@@ -5,9 +5,9 @@
 
 import SwiftUI
 
-// Once paired: Home for the two of you, Compass for distance and direction.
+// Once paired: Home for the two of you, Plans for what's ahead, Compass for distance and direction.
 private enum MainTab {
-    case home, compass
+    case home, plans, compass
 }
 
 struct MainTabView: View {
@@ -18,10 +18,13 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab("Home", systemImage: "heart", value: MainTab.home) {
-                HomeView()
+                HomeView(openPlans: { selectedTab = .plans })
             }
             // Hearts that arrive on another tab wait for Home; the badge says how many.
             .badge(selectedTab == .home ? 0 : appState.incomingNudge?.count ?? 0)
+            Tab("Plans", systemImage: "calendar", value: MainTab.plans) {
+                PlansView()
+            }
             Tab("Compass", systemImage: "location.north.circle", value: MainTab.compass) {
                 CompassView()
             }

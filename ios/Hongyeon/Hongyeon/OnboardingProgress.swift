@@ -5,11 +5,10 @@
 
 import SwiftUI
 
-// Shows which of the four onboarding stages the user is in.
+// Shows which stage of a few the user is in: onboarding's four, or adding a plan step by step.
 struct OnboardingProgress: View {
-    let step: Int // 1 to 4
-
-    private let stages = ["About you", "Account", "Partner", "Location"]
+    let step: Int // 1 to stages.count
+    var stages = ["About you", "Account", "Partner", "Location"]
 
     var body: some View {
         VStack(spacing: 10) {

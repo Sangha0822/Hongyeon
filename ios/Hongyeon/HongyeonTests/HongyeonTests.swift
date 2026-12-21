@@ -233,3 +233,100 @@ struct KnotSceneTests {
     }
 }
 
+
+struct PlanTimingTests {
+    @Test func upcomingCountsWholeDays() {
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-02")) == .upcoming(daysAway: 18))
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-19")) == .upcoming(daysAway: 1))
+    }
+
+    @Test func firstDayIsToday() {
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-20")) == .today)
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-20")) == .today)
+    }
+
+    @Test func laterDaysOfAVisitAreOngoing() {
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-22")) == .ongoing(day: 3, of: 8))
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-27")) == .ongoing(day: 8, of: 8))
+    }
+
+    @Test func dayAfterTheEndIsPast() {
+        #expect(planTiming(start: "2026-12-20", end: "2026-12-27", today: noon("2026-12-28")) == .past)
+        #expect(planTiming(start: "2026-12-20", end: nil, today: noon("2026-12-21")) == .past)
+    }
+
+    @Test func unreadableDateGivesNothing() {
+        #expect(planTiming(start: "soon", end: nil, today: noon("2026-12-02")) == nil)
+    }
+}
+
+struct PlanListTests {
+    private let today = noon("2026-12-02")
+    private let call = Plan(id: "1", title: "Movie night call", kind: .call, start: "2026-12-06")
+    private let seoul = Plan(id: "2", title: "Winter in Seoul", kind: .meetup, start: "2026-12-20", end: "2026-12-27")
+    private let tokyo = Plan(id: "3", title: "Tokyo", kind: .meetup, start: "2027-02-10", end: "2027-02-14")
+    private let busan = Plan(id: "4", title: "Busan", kind: .meetup, start: "2026-11-01", end: "2026-11-03")
+
+    @Test func heroIsTheSoonestMeetupThatHasntEnded() {
+        #expect(nextMeetup(in: [tokyo, call, busan, seoul], today: today) == seoul)
+    }
+
+    @Test func aVisitInProgressStaysTheHero() {
+        #expect(nextMeetup(in: [tokyo, seoul], today: noon("2026-12-23")) == seoul)
+    }
+
+    @Test func onlyMeetupsCanBeTheHero() {
+        let birthday = Plan(id: "6", title: "Birthday", kind: .specialDay, start: "2026-12-04")
+        #expect(nextMeetup(in: [call, birthday, busan], today: today) == nil)
+    }
+
+    @Test func pastPlansNewestFirst() {
+        let older = Plan(id: "5", title: "First video date", kind: .call, start: "2026-10-01")
+        #expect(pastPlans(in: [older, seoul, busan], today: today) == [busan, older])
+    }
+
+    @Test func upcomingPlansSoonestFirstWithoutTheHero() {
+        let birthday = Plan(id: "6", title: "Birthday", kind: .specialDay, start: "2026-12-10")
+        let upcoming = upcomingPlans(in: [tokyo, birthday, busan, seoul, call], today: today, skipping: seoul.id)
+        #expect(upcoming == [call, birthday, tokyo])
+    }
+
+    @Test func aVisitInProgressIsStillUpcoming() {
+        #expect(upcomingPlans(in: [seoul, busan], today: noon("2026-12-23")) == [seoul])
+    }
+
+    @Test func theNextThreePlansJoinTheThreadInDateOrder() {
+        // Dec 2, 2026 with a Mar 14, 2026 anniversary is Day 264: Day 300 is 36 days away.
+        let birthday = Plan(id: "6", title: "Birthday", kind: .specialDay, start: "2026-12-10")
+        let entries = threadEntries(anniversary: "2026-03-14", plans: [tokyo, seoul, busan, birthday, call], today: today)
+        #expect(entries.map(\.title) == ["Movie night call", "Birthday", "Winter in Seoul", "Day 300", "One year"])
+    }
+
+    @Test func plansHangOnTheThreadWithoutAnAnniversary() {
+        let entries = threadEntries(anniversary: nil, plans: [seoul, call], today: today)
+        #expect(entries.map(\.title) == ["Movie night call", "Winter in Seoul"])
+        #expect(entries.map(\.plan) == [call, seoul])
+    }
+}
+
+struct RangeTapTests {
+    @Test func firstTapWithNothingPickedSetsTheFirstDay() {
+        #expect(rangeAfterTap(start: nil, end: nil, tapped: "2026-12-20") == ("2026-12-20", nil))
+    }
+
+    @Test func secondLaterTapEndsTheRange() {
+        #expect(rangeAfterTap(start: "2026-12-20", end: nil, tapped: "2026-12-27") == ("2026-12-20", "2026-12-27"))
+    }
+
+    @Test func earlierTapMovesTheStart() {
+        #expect(rangeAfterTap(start: "2026-12-20", end: nil, tapped: "2026-12-18") == ("2026-12-18", nil))
+    }
+
+    @Test func tappingAfterARangeStartsOver() {
+        #expect(rangeAfterTap(start: "2026-12-20", end: "2026-12-27", tapped: "2026-12-22") == ("2026-12-22", nil))
+    }
+
+    @Test func tappingTheSameDayKeepsOneDay() {
+        #expect(rangeAfterTap(start: "2026-12-20", end: nil, tapped: "2026-12-20") == ("2026-12-20", nil))
+    }
+}
