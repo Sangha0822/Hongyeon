@@ -22,6 +22,7 @@ struct PlanSheet: View {
     @State private var isTentative: Bool
     @State private var note: String
     @State private var step = 0 // one question at a time
+    @State private var goingBack = false
 
     init(plan: Plan?) {
         self.plan = plan
@@ -145,7 +146,7 @@ struct PlanSheet: View {
                     if step == 0 {
                         dismiss()
                     } else {
-                        withAnimation(.snappy) { step -= 1 }
+                        go(to: step - 1)
                     }
                 }
                 .font(Theme.bodyFont)
@@ -165,8 +166,8 @@ struct PlanSheet: View {
                 default: detailsStep
                 }
             }
-            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                    removal: .move(edge: .leading).combined(with: .opacity)))
+            .transition(.asymmetric(insertion: .move(edge: goingBack ? .leading : .trailing).combined(with: .opacity),
+                                    removal: .move(edge: goingBack ? .trailing : .leading).combined(with: .opacity)))
             .id(step)
 
             Spacer(minLength: 0)
@@ -185,13 +186,23 @@ struct PlanSheet: View {
                         saveButton
                     }
                 } else if step > 0 {
-                    Button("Next") { withAnimation(.snappy) { step += 1 } }
+                    Button("Next") { go(to: step + 1) }
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(step == 1 ? cleaned(title, max: 40).isEmpty : start == nil)
                 }
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 8)
+        }
+    }
+
+    // Back slides the other way from Next. The direction is set first and the step changes a
+    // moment later, so the screen that's leaving already carries the right slide: a view leaves
+    // with the transition it had on its last update, which is why Back sometimes slid forward.
+    private func go(to newStep: Int) {
+        goingBack = newStep < step
+        Task { @MainActor in
+            withAnimation(.snappy) { step = newStep }
         }
     }
 
@@ -207,7 +218,7 @@ struct PlanSheet: View {
             ForEach(PlanKind.allCases, id: \.self) { option in
                 Button {
                     kind = option
-                    withAnimation(.snappy) { step = 1 }
+                    go(to: 1)
                 } label: {
                     HStack(spacing: 16) {
                         Image(systemName: option.icon)

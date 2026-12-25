@@ -42,12 +42,18 @@ struct RangeCalendar: View {
                 }
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
-                ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
-                    if let day {
-                        dayCell(day)
-                    } else {
-                        Color.clear.frame(height: 40)
+            // A plain grid, not a lazy one: a lazy grid builds its cells on its own, so they didn't
+            // slide in with the card. A month is at most 42 days, so laziness gains nothing.
+            VStack(spacing: 4) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: 0) {
+                        ForEach(Array(row.enumerated()), id: \.offset) { _, day in
+                            if let day {
+                                dayCell(day)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity).frame(height: 40)
+                            }
+                        }
                     }
                 }
             }
@@ -61,6 +67,13 @@ struct RangeCalendar: View {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
         let first = calendar.firstWeekday - 1
         return Array(symbols[first...] + symbols[..<first])
+    }
+
+    // The month in weeks of seven, the last one padded with blanks.
+    private var rows: [[Date?]] {
+        var days = cells
+        days += Array(repeating: nil, count: (7 - days.count % 7) % 7)
+        return stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<$0 + 7]) }
     }
 
     // The month's days, with blanks before the 1st so it lands under its weekday.
@@ -113,6 +126,9 @@ struct RangeCalendar: View {
                         }
                         if isStart || isEnd {
                             Circle().fill(Theme.accent).frame(width: 38, height: 38)
+                        } else if isToday {
+                            // A thin ring: easy to spot, and never mistaken for a picked day.
+                            Circle().stroke(Theme.accent.opacity(0.7), lineWidth: 1.3).frame(width: 36, height: 36)
                         }
                     }
                 }
