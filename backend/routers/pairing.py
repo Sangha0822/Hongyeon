@@ -1,3 +1,4 @@
+import os
 import secrets
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from database import async_session
 from models import User, PairingCode
 from push import send_silent_push
-from couples import end_couple, start_couple
+from couples import end_couple, start_couple, start_demo_couple
 from dependencies import get_current_user
 
 
@@ -76,6 +77,16 @@ async def join_pairing_code(request: JoinPairingRequest, current_user: User = De
     # The app shows codes as "HY-XXXXXX". Accept that form, the bare six characters,
     # lowercase, and stray spaces, so however the code was typed or pasted it still matches.
     code = request.code.strip().upper().removeprefix("HY-")
+
+    # App Review's reserved code: pairs the reviewer with a fresh demo partner.
+    demo_code = os.environ.get("DEMO_PAIRING_CODE", "").strip().upper().removeprefix("HY-")
+    if demo_code and code == demo_code:
+        async with async_session() as session:
+            joiner = await session.get(User, current_user.id)
+            demo = await start_demo_couple(session, joiner)
+            await session.commit()
+            return {"partner_id": str(demo.id)}
+
     async with async_session() as session:
         pairing_code = await session.get(PairingCode, code)
         if pairing_code is None or pairing_code.expires_at < datetime.now(timezone.utc):
