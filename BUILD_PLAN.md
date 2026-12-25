@@ -17,7 +17,8 @@ Home is now our dates on a red thread, with the compass on its own tab.
 v1.0 builds for iPhone only.
 Every page is rebuilt in the new design (#142).
 Pause sharing (#197), the nudge (#198) and shared plans (#199) are in.
-**Next up: v1.0 step 9 — the iPhone home-screen widget (#200).**
+The widget moved to Phase 9, to be designed once with the daily photo (#200).
+**Next up: v1.0 step 9 — iOS unit tests (#150).**
 
 ---
 
@@ -54,8 +55,7 @@ GitHub Pages are free. Photos (after launch) will add a storage cost.
 - Background location that works for every user ("Always" permission asked properly).
 - **Pause sharing** without disconnecting.
 - **Nudge** — one tap sends your partner a "thinking of you" notification.
-- **Next meetup countdown** — a shared "days until we meet" date.
-- **iPhone home-screen widget** — distance and the red thread at a glance.
+- **Plans together** — meetups and other plans, with a countdown to the next meetup.
 - A finished design pass, and an always-on server.
 
 ### After launch
@@ -171,11 +171,9 @@ and image storage outside PostgreSQL (after launch).
    one confirms. A Plans tab with a ticket for the next meetup; the next three plans hang on
    Home's thread. Plans and the anniversary belong to the couple and come back if the same two
    reconnect within 30 days (#216, #217).
-9. **iPhone home-screen widget.** Distance, updated-ago and a red-thread visual. Needs an App
-   Group so the app and widget share data. Option to decide then: a nudge button on the widget.
-10. **iOS unit tests (#150)** for the app's logic (day count, distance format, bearing, account
+9. **iOS unit tests (#150)** for the app's logic (day count, distance format, bearing, account
    status), alongside the steps above where they touch that logic.
-11. **Launch prep.**
+10. **Launch prep.**
    - Render Starter, and rotate the database password.
    - `ITSAppUsesNonExemptEncryption = NO`, and bump the build number for each upload.
    - App Store listing: iPhone screenshots, description, support URL, US-only availability,
@@ -191,7 +189,8 @@ and image storage outside PostgreSQL (after launch).
 - **Phase 9 — Daily photo + photo wall.** One photo a day from each partner, shown as today's
   pair, with earlier days hanging along a red thread. First feature that stores files: upload,
   storage outside PostgreSQL, a new cost, and a privacy update. Profile photos can use the same
-  storage.
+  storage. The iPhone home-screen widget (#200) comes here too, designed once: today's photo,
+  the distance and the next meetup (needs an App Group so the app and widget share data).
 - **Phase 10 — Apple Watch.** Simple on purpose: partner distance and direction, and a one-tap
   nudge from a complication or the watch app. Shares the session with the iPhone (#72).
 - **Phase 11 — Live Activity + live compass.** "You're close" in the Smart Stack; a foreground
@@ -219,13 +218,13 @@ shared calendar. Revisit only once v1.0 is live and stable.
 - **"Always" location in App Review** — Apple checks that the app clearly explains why it needs
   background location and that the feature really uses it. Ask in context, never bundled into
   the first launch.
-- **App Review can't pair alone** — see v1.0 step 11. First submissions are often rejected once;
+- **App Review can't pair alone** — see v1.0 step 10. First submissions are often rejected once;
   plan for a revision cycle.
 - **Silent push timing** — throttled by iOS; never the backbone of "live."
 - **Notification spam** — handled: a combo of taps is one push, and the server keeps 2 seconds between pushes (#198).
 - **New data, new promises** — every new data type needs the privacy update in Section 5.
 - **Free server sleeps** — the first request after 15 quiet minutes waits 30–60s until Render
-  Starter (v1.0 step 11).
+  Starter (v1.0 step 10).
 - **Photo storage (Phase 9)** — a new service, a new cost and a new privacy disclosure.
 - **F-1 visa** — keep the app free with no ads, tips or purchases; ask the school's DSO before
   ever earning money from it.

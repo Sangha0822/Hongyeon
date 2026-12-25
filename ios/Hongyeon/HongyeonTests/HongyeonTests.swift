@@ -6,6 +6,7 @@
 //
 
 import CoreGraphics
+import CoreLocation
 import Foundation
 import Testing
 @testable import Hongyeon
@@ -328,5 +329,69 @@ struct RangeTapTests {
 
     @Test func tappingTheSameDayKeepsOneDay() {
         #expect(rangeAfterTap(start: "2026-12-20", end: nil, tapped: "2026-12-20") == ("2026-12-20", nil))
+    }
+}
+
+// Made-up coordinates on the equator and the date line, not real places.
+struct BearingTests {
+    private func point(_ lat: Double, _ lng: Double) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: lat, longitude: lng)
+    }
+
+    @Test(arguments: [(1.0, 0.0, 0.0), (0.0, 1.0, 90.0), (-1.0, 0.0, 180.0), (0.0, -1.0, 270.0)])
+    func pointsTheRightWay(lat: Double, lng: Double, expected: Double) {
+        #expect(abs(bearing(from: point(0, 0), to: point(lat, lng)) - expected) < 0.01)
+    }
+
+    @Test func crossingTheDateLineStillGoesEast() {
+        #expect(abs(bearing(from: point(0, 179), to: point(0, -179)) - 90) < 0.01)
+    }
+
+    @Test func alwaysBetweenZeroAnd360() {
+        let degrees = bearing(from: point(10, 10), to: point(9, 9.5))
+        #expect(degrees >= 0 && degrees < 360)
+    }
+}
+
+struct DistanceTextTests {
+    private let us = Locale(identifier: "en_US")
+
+    @Test func milesForLongDistancesInTheUS() {
+        #expect(distanceText(meters: 5_000, locale: us) == "3 mi")
+    }
+
+    @Test func feetUpCloseInTheUS() {
+        #expect(distanceText(meters: 100, locale: us) == "328 ft")
+    }
+
+    // Not en_GB: the UK measures road distances in miles, and the formatter knows it.
+    @Test func kilometresOnAMetricPhone() {
+        let text = distanceText(meters: 5_000, locale: Locale(identifier: "de_DE"))
+        #expect(text.hasPrefix("5") && text.hasSuffix("km"))
+    }
+}
+
+struct AccountStatusTests {
+    @Test func signedInWithANameGoesHomeOrToPairing() {
+        #expect(nextStatus(after: .ok(paired: true, hasName: true), current: .checking) == .paired)
+        #expect(nextStatus(after: .ok(paired: false, hasName: true), current: .checking) == .unpaired)
+    }
+
+    @Test func noNameYetAsksForOne() {
+        #expect(nextStatus(after: .ok(paired: false, hasName: false), current: .checking) == .needsName)
+    }
+
+    @Test func aRejectedSessionSignsOut() {
+        #expect(nextStatus(after: .signedOut, current: .paired) == .signedOut)
+    }
+
+    @Test func noConnectionAtLaunchShowsUnreachable() {
+        #expect(nextStatus(after: .failed, current: .checking) == .unreachable)
+    }
+
+    @Test func noConnectionLaterKeepsWhereYouAre() {
+        // A dropped connection must never sign anyone out or bounce them off Home.
+        #expect(nextStatus(after: .failed, current: .paired) == .paired)
+        #expect(nextStatus(after: .failed, current: .needsName) == .needsName)
     }
 }

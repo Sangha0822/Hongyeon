@@ -25,6 +25,28 @@ func shortestTurn(from current: Double, to target: Double) -> Double {
     return delta
 }
 
+// Degrees clockwise from north (0 to 360) to face `target` from `origin`: the initial great-circle
+// bearing, so it stays right over long distances and across the date line.
+func bearing(from origin: CLLocationCoordinate2D, to target: CLLocationCoordinate2D) -> Double {
+    let lat1 = origin.latitude * .pi / 180
+    let lat2 = target.latitude * .pi / 180
+    let deltaLon = (target.longitude - origin.longitude) * .pi / 180
+
+    let y = sin(deltaLon) * cos(lat2)
+    let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(deltaLon)
+    let degrees = atan2(y, x) * 180 / .pi
+    return (degrees + 360).truncatingRemainder(dividingBy: 360)
+}
+
+// "3 mi" or "5 km" in the phone's own units, with feet or metres up close.
+func distanceText(meters: Double, locale: Locale = .current) -> String {
+    let formatter = MeasurementFormatter()
+    formatter.locale = locale
+    formatter.unitOptions = .naturalScale
+    formatter.numberFormatter.maximumFractionDigits = 0
+    return formatter.string(from: Measurement(value: meters, unit: UnitLength.meters))
+}
+
 struct CompassView: View {
     @ObservedObject private var locationManager = LocationManager.shared
     @ObservedObject private var appState = AppState.shared
@@ -105,8 +127,8 @@ struct CompassView: View {
                     .font(Theme.taglineFont)
                     .foregroundColor(Theme.textPrimary)
                     .multilineTextAlignment(.center)
-            } else if let distanceText {
-                Text(distanceText)
+            } else if let distanceLabel {
+                Text(distanceLabel)
                     .font(Theme.bigNumberFont)
                     .foregroundColor(Theme.textPrimary)
                     .minimumScaleFactor(0.6)
@@ -309,29 +331,16 @@ struct CompassView: View {
         }
     }
 
-    private var distanceText: String? {
+    private var distanceLabel: String? {
         guard let partnerStatus = partnerStatus, let myLocation = locationManager.lastLocation else { return nil }
-
         let partnerLocation = CLLocation(latitude: partnerStatus.lat, longitude: partnerStatus.lng)
-        let measurement = Measurement(value: myLocation.distance(from: partnerLocation), unit: UnitLength.meters)
-        let formatter = MeasurementFormatter()
-        formatter.unitOptions = .naturalScale
-        formatter.numberFormatter.maximumFractionDigits = 0
-        return formatter.string(from: measurement)
+        return distanceText(meters: myLocation.distance(from: partnerLocation))
     }
 
     private var bearingDegrees: Double? {
         guard let partnerStatus = partnerStatus, let myLocation = locationManager.lastLocation else { return nil }
-
-        let lat1 = myLocation.coordinate.latitude * .pi / 180
-        let lat2 = partnerStatus.lat * .pi / 180
-        let deltaLon = (partnerStatus.lng - myLocation.coordinate.longitude) * .pi / 180
-
-        let y = sin(deltaLon) * cos(lat2)
-        let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(deltaLon)
-        let bearingRadians = atan2(y, x)
-        let bearingDegrees = bearingRadians * 180 / .pi
-        return (bearingDegrees + 360).truncatingRemainder(dividingBy: 360)
+        return bearing(from: myLocation.coordinate,
+                       to: CLLocationCoordinate2D(latitude: partnerStatus.lat, longitude: partnerStatus.lng))
     }
 }
 
