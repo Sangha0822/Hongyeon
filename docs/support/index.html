@@ -6,8 +6,10 @@
 <title>Hongyeon Support</title>
 <meta name="description" content="How to get started with Hongyeon, answers to common questions, and how to reach us.">
 <style>
-  /* Self-contained on purpose: no outside fonts or scripts, so opening this page
-     sends nothing to anyone but GitHub Pages. */
+  /* Self-contained on purpose: the fonts are served from this site (SIL Open Font License, see
+     /fonts), and there are no outside scripts, so opening this page contacts only GitHub Pages. */
+  @font-face { font-family: "Cormorant"; src: url("../fonts/CormorantGaramond-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Caveat"; src: url("../fonts/Caveat-Regular.ttf") format("truetype"); font-display: swap; }
   :root {
     --paper: #F8F3EC;
     --surface: #FFFCF7;
@@ -16,6 +18,7 @@
     --muted: #6B605A;
     --line: #E7DCD1;
     --thread: #B74650;
+    --blossom: #F6D6D5;
   }
   * { box-sizing: border-box; }
   body {
@@ -24,64 +27,158 @@
     color: var(--ink);
     font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", sans-serif;
   }
-  main { max-width: 680px; margin: 0 auto; padding: 48px 16px 80px; }
-  h1 { color: var(--brown); font-size: 2rem; line-height: 1.2; margin: 0 0 4px; }
-  h2 { color: var(--brown); font-size: 1.25rem; margin: 40px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-  h3 { font-size: 1rem; margin: 20px 0 4px; }
-  p, ul { margin: 0 0 12px; }
-  ul { padding-left: 22px; }
-  li { margin-bottom: 6px; }
-  .date { color: var(--muted); margin-bottom: 28px; }
-  .summary {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 16px 20px;
-  }
-  .summary ul { margin: 0; }
+  main { max-width: 720px; margin: 0 auto; padding: 56px 20px 64px; }
   a { color: var(--thread); }
-  .muted { color: var(--muted); }
+
+  /* Top: the thread heart, a label, a serif headline and a handwritten line. */
+  .hero { text-align: center; margin-bottom: 40px; }
+  .hero svg { width: 120px; height: auto; }
+  .hero svg path { stroke-dasharray: 160; stroke-dashoffset: 160; animation: draw 1.6s ease-in-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .eyebrow { color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; margin: 12px 0 4px; }
+  h1 { font-family: "Cormorant", Georgia, serif; font-weight: 500; color: var(--ink); font-size: 2.8rem; line-height: 1.1; margin: 0; }
+  .hand { font-family: "Caveat", cursive; color: var(--thread); font-size: 1.6rem; margin: 8px 0 0; }
+
+  /* Three topic cards that jump down the page. */
+  .topics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 48px; }
+  .topic {
+    display: block; text-decoration: none; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 16px; box-shadow: 0 6px 14px rgba(46, 38, 36, 0.05);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .topic:hover, .topic:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(46, 38, 36, 0.08); }
+  .topic .icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--blossom); color: var(--thread); font-size: 1.1rem; margin-bottom: 10px; }
+  .topic strong { display: block; font-family: "Cormorant", Georgia, serif; font-weight: 500; font-size: 1.35rem; line-height: 1.2; }
+  .topic span.sub { color: var(--muted); font-size: 0.9rem; }
+
+  /* Questions on the red thread: the thread runs down the left, each group hangs on a dot. */
+  .threaded { position: relative; padding-left: 30px; }
+  .threaded::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 1.6px; background: var(--thread); opacity: 0.85; }
+  section { position: relative; margin-bottom: 36px; scroll-margin-top: 24px; }
+  section::before { content: ""; position: absolute; left: -29px; top: 10px; width: 11px; height: 11px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--thread); }
+  h2 { font-family: "Cormorant", Georgia, serif; font-weight: 500; font-size: 1.7rem; line-height: 1.2; margin: 0 0 8px; color: var(--ink); }
+
+  details { border-bottom: 1px solid var(--line); }
+  details:first-of-type { border-top: 1px solid var(--line); }
+  summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 2px; font-weight: 600;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--thread); font-size: 1.4rem; font-weight: 400; line-height: 1; transition: transform 0.2s ease; }
+  details[open] summary::after { transform: rotate(45deg); }
+  summary:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; border-radius: 6px; }
+  details p { margin: 0 2px 16px; color: var(--muted); }
+
+  /* The closing card. */
+  .help {
+    text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    padding: 28px 20px; margin-top: 12px; box-shadow: 0 6px 14px rgba(46, 38, 36, 0.05);
+  }
+  .help h2 { margin-bottom: 4px; }
+  .help p { color: var(--muted); margin: 0 0 18px; }
+  .pill {
+    display: inline-block; background: var(--thread); color: #fff; text-decoration: none; font-weight: 600;
+    padding: 12px 26px; border-radius: 999px;
+  }
+  .pill:hover, .pill:focus-visible { filter: brightness(1.08); }
+  .address { display: block; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+
+  footer { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 40px; }
+
+  @media (max-width: 560px) {
+    .topics { grid-template-columns: 1fr; }
+    h1 { font-size: 2.3rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero svg path { animation: none; stroke-dashoffset: 0; }
+    .topic, summary::after { transition: none; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>Hongyeon Support</h1>
-  <p class="date">We’re glad you’re here.</p>
+  <header class="hero">
+    <svg viewBox="0 0 64 34" role="img" aria-label="Hongyeon's red thread heart">
+      <path d="M2 25 C11 24 19 16 29 23 C18 16 20 4 27 6 C32 7 35 12 35 15 C39 4 49 5 50 12 C52 20 40 24 29 23 C40 29 50 22 62 15"
+            fill="none" stroke="#B74650" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p class="eyebrow">Hongyeon Support</p>
+    <h1>Questions? We’re here.</h1>
+    <p class="hand">Every thread has two ends, and so does every answer.</p>
+  </header>
 
-  <div class="summary">
-    <p><strong>Need help?</strong> Email <a href="mailto:hongyeon.support@gmail.com">hongyeon.support@gmail.com</a>.
-    Tell us what happened and which iPhone and iOS version you have, and we’ll get back to you.</p>
+  <nav class="topics" aria-label="Topics">
+    <a class="topic" href="#start"><span class="icon" aria-hidden="true">♡</span><strong>Getting started</strong><span class="sub">Install, sign in and pair</span></a>
+    <a class="topic" href="#location"><span class="icon" aria-hidden="true">➶</span><strong>Your location</strong><span class="sub">Distance, Always and pausing</span></a>
+    <a class="topic" href="#plans"><span class="icon" aria-hidden="true">✈</span><strong>Plans &amp; hearts</strong><span class="sub">Visits, maybes and nudges</span></a>
+  </nav>
+
+  <div class="threaded">
+    <section id="start">
+      <h2>Getting started</h2>
+      <details>
+        <summary>How do we connect?</summary>
+        <p>Both of you install Hongyeon on your iPhones and sign in with Apple or Google. One of you taps <strong>Invite your partner</strong> and shares the code. The other taps <strong>I have a code</strong> and types it in. Codes work for 24 hours.</p>
+      </details>
+      <details>
+        <summary>Does my partner need an iPhone too?</summary>
+        <p>Yes. Hongyeon is an iPhone app for exactly two people, and you each need it on your own iPhone.</p>
+      </details>
+      <details>
+        <summary>How do I disconnect?</summary>
+        <p>On Home, tap the gear, then <strong>Disconnect</strong>. Your shared plans and date are kept for 30 days in case you pair again with the same two accounts, then deleted.</p>
+      </details>
+      <details>
+        <summary>How do I delete my account?</summary>
+        <p>On Home, tap the gear, then <strong>Delete account</strong>. Everything stored about your account is deleted right away.</p>
+      </details>
+    </section>
+
+    <section id="location">
+      <h2>Your location</h2>
+      <details>
+        <summary>Why does Hongyeon ask for “Always” location?</summary>
+        <p>So your partner’s distance and direction stay up to date even when the app is closed. Hongyeon only checks in when you’ve moved a noticeable distance, which saves battery, and we keep only your most recent location, never a history.</p>
+      </details>
+      <details>
+        <summary>My partner’s distance looks old.</summary>
+        <p>Make sure location is set to <strong>Always</strong> in iPhone Settings → Hongyeon → Location for both of you, then pull down on Compass to refresh. If your partner has paused sharing, Compass will say so.</p>
+      </details>
+      <details>
+        <summary>How do I stop sharing for a while?</summary>
+        <p>On Compass, tap <strong>Pause sharing</strong>, or turn off <strong>Share my location</strong> in the gear menu on Home. Your partner sees that you’ve paused, and your stored location is deleted until you resume.</p>
+      </details>
+    </section>
+
+    <section id="plans">
+      <h2>Plans &amp; hearts</h2>
+      <details>
+        <summary>How do I plan a visit or a date?</summary>
+        <p>Open <strong>Plans</strong> and tap <strong>+</strong>. Your next visit becomes a little ticket counting down the days, and the next few plans hang on Home’s thread.</p>
+      </details>
+      <details>
+        <summary>What does “not sure yet” do?</summary>
+        <p>It marks a plan as a maybe. It shows faded until the other one of you taps the heart next to it to say yes.</p>
+      </details>
+      <details>
+        <summary>I don’t get my partner’s hearts.</summary>
+        <p>Turn on notifications in iPhone Settings → Hongyeon → Notifications. Hearts sent while notifications were off still wait for you: open Hongyeon and they fill the jar.</p>
+      </details>
+    </section>
   </div>
 
-  <h2>Getting started</h2>
-  <ul>
-    <li>Both of you install Hongyeon on your iPhones and sign in with Apple or Google.</li>
-    <li>One of you taps <strong>Invite your partner</strong> and shares the code. The other taps <strong>I have a code</strong> and types it in. Codes work for 24 hours.</li>
-    <li>Allow location when asked, and choose <strong>Change to Always Allow</strong> when iOS offers it, so your distance stays up to date even when the app is closed.</li>
-  </ul>
+  <div class="help">
+    <h2>Still need help?</h2>
+    <p>Tell us what happened, and which iPhone and iOS version you have.</p>
+    <a class="pill" href="mailto:hongyeon.support@gmail.com">Email us</a>
+    <span class="address">hongyeon.support@gmail.com</span>
+  </div>
 
-  <h2>Common questions</h2>
-
-  <h3>My partner’s distance looks old.</h3>
-  <p>Hongyeon updates when either of you moves a noticeable distance, not every second, to save battery. Make sure location is set to <strong>Always</strong> in iPhone Settings → Hongyeon → Location, and pull down on Compass to refresh. If your partner has paused sharing, Compass will say so.</p>
-
-  <h3>How do I stop sharing my location for a while?</h3>
-  <p>On Compass, tap <strong>Pause sharing</strong>, or turn off <strong>Share my location</strong> in the gear menu on Home. Your partner sees that you’ve paused, and your stored location is deleted until you resume.</p>
-
-  <h3>I don’t get my partner’s hearts.</h3>
-  <p>Turn on notifications in iPhone Settings → Hongyeon → Notifications. Hearts sent while notifications were off still wait for you: open Hongyeon and they fill the jar.</p>
-
-  <h3>How do I plan a visit or a date?</h3>
-  <p>Open the <strong>Plans</strong> tab and tap <strong>+</strong>. Your next visit becomes a ticket counting down the days. If one of you marks a plan “not sure yet,” the other can confirm it with the heart.</p>
-
-  <h3>How do I disconnect from my partner?</h3>
-  <p>On Home, tap the gear, then <strong>Disconnect</strong>. Your shared plans and date are kept for 30 days in case you pair again with the same accounts, then deleted.</p>
-
-  <h3>How do I delete my account?</h3>
-  <p>On Home, tap the gear, then <strong>Delete account</strong>. Everything stored about your account is deleted right away.</p>
-
-  <h2>Privacy</h2>
-  <p>We keep only your most recent location, and only your partner can see it. Read the full <a href="../privacy/">privacy policy</a>.</p>
+  <footer>
+    <a href="../privacy/">Privacy Policy</a> · Hongyeon
+  </footer>
 </main>
 </body>
 </html>
