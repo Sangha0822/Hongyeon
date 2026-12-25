@@ -6,8 +6,11 @@
 <title>Hongyeon Privacy Policy</title>
 <meta name="description" content="What Hongyeon stores, who can see it, and how to delete it.">
 <style>
-  /* Self-contained on purpose: no outside fonts or scripts, so opening this page
-     sends nothing to anyone but GitHub Pages. */
+  /* Self-contained on purpose: the fonts are served from this site (SIL Open Font License, see
+     /fonts) and the only script is inline below, so opening this page sends nothing to anyone
+     but GitHub Pages. */
+  @font-face { font-family: "Cormorant"; src: url("../fonts/CormorantGaramond-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Caveat"; src: url("../fonts/Caveat-Regular.ttf") format("truetype"); font-display: swap; }
   :root {
     --paper: #F8F3EC;
     --surface: #FFFCF7;
@@ -16,54 +19,170 @@
     --muted: #6B605A;
     --line: #E7DCD1;
     --thread: #B74650;
+    --blossom: #F6D6D5;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     background: var(--paper);
     color: var(--ink);
     font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", sans-serif;
   }
-  main { max-width: 680px; margin: 0 auto; padding: 48px 16px 80px; }
-  h1 { color: var(--brown); font-size: 2rem; line-height: 1.2; margin: 0 0 4px; }
-  h2 { color: var(--brown); font-size: 1.25rem; margin: 40px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-  h3 { font-size: 1rem; margin: 20px 0 4px; }
-  p, ul { margin: 0 0 12px; }
-  ul { padding-left: 22px; }
-  li { margin-bottom: 6px; }
-  .date { color: var(--muted); margin-bottom: 28px; }
-  .summary {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 16px 20px;
-  }
-  .summary ul { margin: 0; }
+  main { max-width: 720px; margin: 0 auto; padding: 56px 20px 64px; }
   a { color: var(--thread); }
-  .muted { color: var(--muted); }
+
+  /* Top: the thread heart, a label, a serif headline and a handwritten line. */
+  .hero { text-align: center; margin-bottom: 40px; }
+  .hero svg { width: 120px; height: auto; }
+  .hero svg path { stroke-dasharray: 160; stroke-dashoffset: 160; animation: draw 1.6s ease-in-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .eyebrow { color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; margin: 12px 0 4px; }
+  h1 { font-family: "Cormorant", Georgia, serif; font-weight: 500; color: var(--ink); font-size: 2.8rem; line-height: 1.1; margin: 0; }
+  .hand { font-family: "Caveat", cursive; color: var(--thread); font-size: 1.6rem; margin: 8px 0 0; }
+
+  /* Three topic cards that jump down the page. */
+  .topics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 48px; }
+  .topic {
+    display: block; text-decoration: none; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 16px; box-shadow: 0 6px 14px rgba(46, 38, 36, 0.05);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .topic:hover, .topic:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(46, 38, 36, 0.08); }
+  .topic:active { transform: scale(0.97); box-shadow: 0 3px 8px rgba(46, 38, 36, 0.06); }
+  .topic .icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--blossom); color: var(--thread); font-size: 1.1rem; margin-bottom: 10px; }
+  .topic strong { display: block; font-family: "Cormorant", Georgia, serif; font-weight: 500; font-size: 1.35rem; line-height: 1.2; }
+  .topic span.sub { color: var(--muted); font-size: 0.9rem; }
+
+  /* Questions on the red thread: the thread runs down the left, each group hangs on a dot. */
+  .threaded { position: relative; padding-left: 30px; }
+  .threaded::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 1.6px; background: var(--thread); opacity: 0.85; }
+  section { position: relative; margin-bottom: 36px; scroll-margin-top: 24px; }
+  section::before { content: ""; position: absolute; left: -29px; top: 10px; width: 11px; height: 11px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--thread); transition: background 0.3s ease, transform 0.3s ease; }
+  section.landed::before { background: var(--thread); transform: scale(1.35); }
+  h2 { font-family: "Cormorant", Georgia, serif; font-weight: 500; font-size: 1.7rem; line-height: 1.2; margin: 0 0 8px; color: var(--ink); }
+
+  details { border-bottom: 1px solid var(--line); }
+  details:first-of-type { border-top: 1px solid var(--line); }
+  summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 2px; font-weight: 600;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--thread); font-size: 1.4rem; font-weight: 400; line-height: 1; transition: transform 0.2s ease; }
+  details[open] summary::after { transform: rotate(45deg); }
+  summary:hover { color: var(--thread); }
+  summary { transition: color 0.15s ease; }
+  summary:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; border-radius: 6px; }
+  details p { margin: 0 2px 16px; color: var(--muted); }
+  details .answer { overflow: hidden; }
+
+  /* The closing card. */
+  .help {
+    text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    padding: 28px 20px; margin-top: 12px; box-shadow: 0 6px 14px rgba(46, 38, 36, 0.05);
+  }
+  .help h2 { margin-bottom: 4px; }
+  .help p { color: var(--muted); margin: 0 0 18px; }
+  .pill {
+    display: inline-block; background: var(--thread); color: #fff; text-decoration: none; font-weight: 600;
+    padding: 12px 26px; border-radius: 999px;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .pill:hover, .pill:focus-visible { filter: brightness(1.08); }
+  .pill:active { transform: scale(0.95); }
+  .address { display: block; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+
+  footer { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 40px; }
+
+  .rise { opacity: 0; animation: rise 0.6s ease-out forwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 560px) {
+    .topics { grid-template-columns: 1fr; }
+    h1 { font-size: 2.3rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hero svg path { animation: none; stroke-dashoffset: 0; }
+    .rise { animation: none; opacity: 1; }
+    .topic, .pill, summary, summary::after, section::before { transition: none; }
+  }
+
+  /* The policy itself stays fully visible: nothing is folded away. */
+  .date { color: var(--muted); font-size: 0.95rem; margin: 6px 0 0; }
+  .intro { max-width: 600px; margin: 0 auto 36px; text-align: center; color: var(--muted); }
+
+  .glance { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 28px; }
+  .glance div {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 16px;
+    box-shadow: 0 6px 14px rgba(46, 38, 36, 0.05); font-size: 0.95rem; line-height: 1.5;
+  }
+  .glance .icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--blossom); color: var(--thread); font-size: 1rem; margin-bottom: 10px; }
+
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 44px; }
+  .jump a {
+    text-decoration: none; color: var(--thread); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 7px 14px; font-size: 0.88rem; font-weight: 600;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .jump a:hover, .jump a:focus-visible { background: var(--blossom); }
+  .jump a:active { transform: scale(0.95); }
+
+  .threaded section > ul, .threaded section > p { color: var(--ink); }
+  .threaded ul { padding-left: 20px; margin: 0 0 12px; }
+  .threaded li { margin-bottom: 8px; }
+  .threaded li::marker { color: var(--thread); }
+  .threaded h3 {
+    font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+    margin: 22px 0 8px;
+  }
+  .threaded strong { color: var(--ink); }
+
+  @media (max-width: 560px) { .glance { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .jump a { transition: none; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Hongyeon Privacy Policy</h1>
-  <p class="date">Effective December 22, 2026</p>
+  <header class="hero">
+    <svg viewBox="0 0 64 34" role="img" aria-label="Hongyeon's red thread heart">
+      <path d="M2 25 C11 24 19 16 29 23 C18 16 20 4 27 6 C32 7 35 12 35 15 C39 4 49 5 50 12 C52 20 40 24 29 23 C40 29 50 22 62 15"
+            fill="none" stroke="#B74650" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p class="eyebrow rise" style="animation-delay: 0.3s">Hongyeon Privacy Policy</p>
+    <h1 class="rise" style="animation-delay: 0.45s">Just between the two of you.</h1>
+    <p class="hand rise" style="animation-delay: 0.6s">Only your latest location, only your partner.</p>
+    <p class="date rise" style="animation-delay: 0.7s">Effective December 22, 2026</p>
+  </header>
 
-  <p>Hongyeon is an app for two people in a long-distance relationship. It shows each of you how
+  <div class="intro rise" style="animation-delay: 0.8s">
+    <p>Hongyeon is an app for two people in a long-distance relationship. It shows each of you how
   far apart you are and which way the other person is. This policy explains what Hongyeon
   (“we”) stores to do that, who can see it, and how to delete it.</p>
-
-  <div class="summary">
-    <ul>
-      <li>We keep only your <strong>most recent location</strong>. Each update replaces the last one, so there is no location history.</li>
-      <li>Only the <strong>one partner you pair with</strong> can see your location, name and your shared date.</li>
-      <li>No ads, no tracking across other apps and websites, no analytics tools, and we never sell your information.</li>
-      <li>You can <strong>delete your account</strong> inside the app at any time, and everything stored about it is erased.</li>
-    </ul>
   </div>
 
-  <h2>What we store and why</h2>
+  <div class="glance rise" style="animation-delay: 0.9s">
+    <div><span class="icon" aria-hidden="true">⌖</span><br>We keep only your <strong>most recent location</strong>. Each update replaces the last one, so there is no location history.</div>
+    <div><span class="icon" aria-hidden="true">♡</span><br>Only the <strong>one partner you pair with</strong> can see your location, name and your shared date.</div>
+    <div><span class="icon" aria-hidden="true">✕</span><br>No ads, no tracking across other apps and websites, no analytics tools, and we never sell your information.</div>
+    <div><span class="icon" aria-hidden="true">⌫</span><br>You can <strong>delete your account</strong> inside the app at any time, and everything stored about it is erased.</div>
+  </div>
 
-  <h3>Your account</h3>
+  <nav class="jump rise" style="animation-delay: 1s" aria-label="Sections">
+    <a href="#store">What we store</a>
+    <a href="#see">Who can see it</a>
+    <a href="#choices">Your choices</a>
+    <a href="#delete">Deleting your account</a>
+    <a href="#rights">Your rights</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+  <div class="threaded rise" style="animation-delay: 1.1s">
+    <section id="store">
+      <h2>What we store and why</h2>
+      <h3>Your account</h3>
   <ul>
     <li><strong>Sign-in ID from Apple or Google.</strong> A code that tells us which Apple or Google account is yours, so you can sign in.</li>
     <li><strong>Email address</strong> that Apple or Google shares when you sign in. With Apple, this may be a private relay address. We don’t show it to your partner and don’t send marketing email.</li>
@@ -92,9 +211,10 @@
   <h3>On your phone</h3>
   <p>Your sign-in session is stored in the iPhone Keychain. A few app settings, such as an
   unfinished name or date during sign-up, are stored on your phone only.</p>
-
-  <h2>Who can see your information</h2>
-  <ul>
+    </section>
+    <section id="see">
+      <h2>Who can see your information</h2>
+      <ul>
     <li><strong>Your partner</strong>, once you pair: your name, your latest location and when it was updated (or that you paused sharing, and since when), your shared anniversary and plans, and the hearts you send them. Not your email.</li>
     <li><strong>Service providers</strong> we rely on to run Hongyeon, only for that purpose:
       <ul>
@@ -106,18 +226,20 @@
     <li><strong>Authorities</strong>, only if the law requires it.</li>
   </ul>
   <p>Nobody else. We don’t sell, rent or share your information for advertising.</p>
-
-  <h2>Your choices</h2>
-  <ul>
+    </section>
+    <section id="choices">
+      <h2>Your choices</h2>
+      <ul>
     <li><strong>Pause sharing your location:</strong> on Compass, tap “Pause sharing,” or on Home, tap the gear and turn off “Share my location.” We delete your stored location right away, and your partner sees that you paused and since when, until you resume.</li>
     <li><strong>Turn off heart notifications:</strong> iPhone Settings → Hongyeon → Notifications. Hearts your partner sends still wait for you in the app.</li>
     <li><strong>Turn off location entirely:</strong> iPhone Settings → Hongyeon → Location → Never. Your partner will then see your last shared location and how old it is.</li>
     <li><strong>Disconnect from your partner:</strong> on Home, tap the gear, then “Disconnect.” Neither of you can see the other’s location anymore. Your shared anniversary and plans are kept for 30 days, so if the same two accounts pair again they come back; after 30 days they’re deleted.</li>
     <li><strong>Sign out:</strong> in the same menu. Your account stays until you delete it.</li>
   </ul>
-
-  <h2>Deleting your account</h2>
-  <p>On Home, tap the gear, then “Delete account.” If you haven’t paired yet, “Delete account”
+    </section>
+    <section id="delete">
+      <h2>Deleting your account</h2>
+      <p>On Home, tap the gear, then “Delete account.” If you haven’t paired yet, “Delete account”
   is at the bottom of the “Connect with your partner” screen. When you confirm, we immediately
   delete your account and everything stored with it:</p>
   <ul>
@@ -129,9 +251,10 @@
   their account too. If you signed in with Apple, we also tell Apple to disconnect Hongyeon from your Apple ID.
   Server logs expire on their own, and copies in our hosting provider’s backups, if any, are
   replaced within a short time.</p>
-
-  <h2>Your rights</h2>
-  <p>You can ask us to:</p>
+    </section>
+    <section id="rights">
+      <h2>Your rights</h2>
+      <p>You can ask us to:</p>
   <ul>
     <li>send you a copy of the information we store about you</li>
     <li>correct information that’s wrong</li>
@@ -140,25 +263,51 @@
   <p>Email <a href="mailto:hongyeon.support@gmail.com">hongyeon.support@gmail.com</a>. To protect
   your account, we may ask you to confirm the request from the email address linked to it. We’ll
   reply within 30 days.</p>
-
-  <h2>How long we keep it</h2>
-  <p>We keep your account until you delete it. Your location is replaced with every update, and
+    </section>
+    <section id="keep">
+      <h2>How long we keep it</h2>
+      <p>We keep your account until you delete it. Your location is replaced with every update, and
   pairing codes expire after 24 hours.</p>
-
-  <h2>Security</h2>
-  <p>All communication between the app and our server is encrypted (HTTPS), and access to your
+    </section>
+    <section id="security">
+      <h2>Security</h2>
+      <p>All communication between the app and our server is encrypted (HTTPS), and access to your
   information requires your own sign-in. No system is perfectly secure, but we keep what we
   store to the minimum the app needs.</p>
-
-  <h2>Children</h2>
-  <p>Hongyeon isn’t meant for children under 14, and we don’t knowingly collect their information.</p>
-
-  <h2>Changes to this policy</h2>
-  <p>If we change this policy, we’ll update the date at the top. If a change affects what we
+    </section>
+    <section id="children">
+      <h2>Children</h2>
+      <p>Hongyeon isn’t meant for children under 14, and we don’t knowingly collect their information.</p>
+    </section>
+    <section id="changes">
+      <h2>Changes to this policy</h2>
+      <p>If we change this policy, we’ll update the date at the top. If a change affects what we
   collect or who can see it, we’ll tell you in the app before it takes effect.</p>
+    </section>
+  </div>
 
-  <h2>Contact</h2>
-  <p>Questions or requests about your data: <a href="mailto:hongyeon.support@gmail.com">hongyeon.support@gmail.com</a></p>
+  <div class="help" id="contact">
+    <h2>Contact</h2>
+    <p>Questions or requests about your data: <a href="mailto:hongyeon.support@gmail.com">hongyeon.support@gmail.com</a></p>
+    <a class="pill" href="mailto:hongyeon.support@gmail.com">Email us</a>
+  </div>
+
+  <footer>
+    <a href="../support/">Support</a> · Hongyeon
+  </footer>
 </main>
+<script>
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // A link scrolls to its section, and that section's dot on the thread lights up.
+  document.querySelectorAll(".jump a").forEach((card) => {
+    card.addEventListener("click", () => {
+      const section = document.querySelector(card.getAttribute("href"));
+      section.classList.remove("landed");
+      setTimeout(() => section.classList.add("landed"), reduceMotion ? 0 : 450);
+      setTimeout(() => section.classList.remove("landed"), reduceMotion ? 1200 : 1900);
+    });
+  });
+</script>
 </body>
 </html>
