@@ -1,7 +1,8 @@
+import asyncio
 import random
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, update
 
@@ -29,8 +30,29 @@ NUDGE_LINES = [
 ]
 
 
+# App Review's demo partner sends hearts back after a short pause, so a reviewer sees a real
+# notification arrive and the heart jar fill, not only the sending side.
+DEMO_REPLY_DELAY = 5  # seconds
+
+
+def nudge_text(name: str, count: int) -> str:
+    one_tap, combo = random.choice(NUDGE_LINES)
+    return (combo if count > 1 else one_tap).format(name=name, count=count)
+
+
+async def demo_hearts_back(sender_id) -> None:
+    await asyncio.sleep(DEMO_REPLY_DELAY)
+    count = random.randint(1, 5)
+    async with async_session() as session:
+        await session.execute(update(User).where(User.id == sender_id).values(unseen_hearts=User.unseen_hearts + count))
+        await session.commit()
+        sender = await session.get(User, sender_id)
+    await send_alert_push(sender.id, sender.apns_token, sender.apns_environment, {"body": nudge_text("Demo", count)})
+
+
 @router.post("/nudge")
-async def send_nudge(request: NudgeRequest, current_user: User = Depends(get_current_user)):
+async def send_nudge(request: NudgeRequest, background_tasks: BackgroundTasks,
+                     current_user: User = Depends(get_current_user)):
     now = datetime.now(timezone.utc)
     async with async_session() as session:
         user = await session.get(User, current_user.id)
@@ -54,9 +76,11 @@ async def send_nudge(request: NudgeRequest, current_user: User = Depends(get_cur
         await session.commit()
 
     name = user.display_name or "Your partner"
-    one_tap, combo = random.choice(NUDGE_LINES)
-    alert = {"body": (combo if request.count > 1 else one_tap).format(name=name, count=request.count)}
+    alert = {"body": nudge_text(name, request.count)}
     await send_alert_push(partner.id, partner.apns_token, partner.apns_environment, alert)
+    if partner.auth_provider == "demo":
+        # Runs after the response, so the reviewer's tap isn't kept waiting.
+        background_tasks.add_task(demo_hearts_back, user.id)
     return {"status": "sent"}
 
 
