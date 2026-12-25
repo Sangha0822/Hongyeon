@@ -1,9 +1,10 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, select
 
 from database import async_session
-from models import Couple, User
+from models import Couple, LocationState, Plan, User
 
 # How long a disconnected couple's plans and date wait, in case the same two pair again.
 KEEP_AFTER_DISCONNECT = timedelta(days=30)
@@ -66,3 +67,42 @@ async def delete_expired_couples() -> int:
         removed = len(result.all())
         await session.commit()
     return removed
+
+
+# For App Review: a reviewer signs in alone, so a reserved code (DEMO_PAIRING_CODE, set only in
+# Render) pairs them with a demo partner instead of a person. A made-up spot near the middle of
+# the US, so Compass has a distance and a direction; it isn't anyone's real location.
+DEMO_LOCATION = (39.5, -98.35)
+
+
+async def start_demo_couple(session, joiner: User) -> User:
+    """Creates a fresh demo partner for this reviewer, with a location, a meetup and a few
+    hearts waiting, so every screen has something to show."""
+    now = datetime.now(timezone.utc)
+    demo = User(id=uuid.uuid4(), auth_provider="demo", provider_subject=f"demo-{uuid.uuid4()}", display_name="Demo")
+    session.add(demo)
+    await session.flush()
+    couple = await start_couple(session, creator=demo, joiner=joiner)
+    await session.flush()
+
+    session.add(LocationState(user_id=demo.id, lat=DEMO_LOCATION[0], lng=DEMO_LOCATION[1], updated_at=now))
+    first_day = (now + timedelta(days=21)).date()
+    session.add(Plan(couple_id=couple.id, created_by=demo.id, title="Our next visit", kind="meetup",
+                     start_date=first_day, end_date=first_day + timedelta(days=4), place="Somewhere new",
+                     is_tentative=False, created_at=now))
+    joiner.unseen_hearts = (joiner.unseen_hearts or 0) + 5
+    return demo
+
+
+async def delete_unpaired_demo_partners() -> int:
+    """Deletes demo partners nobody is paired with any more, with their couples and location.
+    Returns how many were deleted."""
+    async with async_session() as session:
+        result = await session.execute(select(User.id).where(User.auth_provider == "demo", User.partner_id.is_(None)))
+        ids = list(result.scalars())
+        if ids:
+            await session.execute(delete(Couple).where(Couple.user_a_id.in_(ids) | Couple.user_b_id.in_(ids)))
+            await session.execute(delete(LocationState).where(LocationState.user_id.in_(ids)))
+            await session.execute(delete(User).where(User.id.in_(ids)))
+            await session.commit()
+    return len(ids)
